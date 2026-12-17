@@ -29,13 +29,14 @@ function serveStaticStartPage() {
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: '/yona-3d-portfolio/',
   plugins: [serveStaticStartPage(), react(), viteCompression(), generateSeoHtml()],
   server: {
     proxy: {
       '/sanity-cdn': {
         target: 'https://cdn.sanity.io',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/sanity-cdn/, '')
+        rewrite: (path) => path.replace(/^\\/sanity-cdn/, '')
       }
     }
   }
