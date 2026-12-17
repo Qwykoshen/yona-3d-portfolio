@@ -55,7 +55,10 @@ const PATH_TO_ROOM = {
  * Call this once at app startup to determine if we need to auto-teleport.
  */
 export function getInitialRoomFromUrl() {
-    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    const { pathname } = window.location;
+    const base = import.meta.env.BASE_URL;
+    if (!pathname.startsWith(base)) return null;
+    const path = '/' + pathname.slice(base.length).replace(/\/+$/, '');
     return PATH_TO_ROOM[path] !== undefined ? PATH_TO_ROOM[path] : null;
 }
 
@@ -68,6 +71,7 @@ export function useDocumentMeta() {
     useEffect(() => {
         const roomKey = currentRoom === null ? 'null' : currentRoom;
         const meta = ROOM_META[roomKey] || ROOM_META['null'];
+        const browserPath = import.meta.env.BASE_URL + meta.path.slice(1);
 
         // Update the page title
         document.title = meta.title;
@@ -98,9 +102,9 @@ export function useDocumentMeta() {
         if (!isHandlingPopState.current && lastPushedRoom.current !== currentRoom) {
             // Use replaceState for the very first load, pushState for subsequent navigations
             if (lastPushedRoom.current === undefined) {
-                window.history.replaceState({ room: currentRoom }, '', meta.path);
+                window.history.replaceState({ room: currentRoom }, '', browserPath);
             } else {
-                window.history.pushState({ room: currentRoom }, '', meta.path);
+                window.history.pushState({ room: currentRoom }, '', browserPath);
             }
             lastPushedRoom.current = currentRoom;
         }

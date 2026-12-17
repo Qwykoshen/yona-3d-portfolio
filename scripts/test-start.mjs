@@ -79,7 +79,7 @@ function setup({ reduced = false } = {}) {
 test('all destinations are present in HTML, and the portfolio appears once', () => {
   const anchors = [...html.matchAll(/<a\b([^>]+)>([\s\S]*?)<\/a>/g)];
   assert.equal(anchors.length, 14); // Thirteen destinations and the skip link.
-  assert.equal(anchors.filter(match => /href="\/"/.test(match[1])).length, 1);
+  assert.equal(anchors.filter(match => /href="\.\.\/"/.test(match[1])).length, 1);
   assert.equal(anchors.filter(match => /data-pending/.test(match[1])).length, 8);
   const urls = anchors.map(match => match[1].match(/href="(https:[^"]+)"/)?.[1]).filter(Boolean);
   assert.deepEqual(urls, [
@@ -94,7 +94,7 @@ test('all destinations are present in HTML, and the portfolio appears once', () 
 
 test('static entry stays isolated and uses only one locally hosted font', () => {
   assert.equal((html.match(/<script\b/g) || []).length, 1);
-  assert.match(html, /src="\/start\/script.js" defer/);
+  assert.match(html, /src="\.\/script\.js" defer/);
   assert.doesNotMatch(html, /\/assets\/|\/textures\/|modulepreload/);
   assert.doesNotMatch(script, /\bimport\s|\bfetch\s*\(|XMLHttpRequest|WebSocket/);
   assert.equal((html.match(/as="font"/g) || []).length, 1);
