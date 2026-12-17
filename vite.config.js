@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import viteCompression from 'vite-plugin-compression';
 import { generateSeoHtml } from './seo-plugin.js';
 
-const PAGES_BASE = '/yona-3d-portfolio/';
+const PAGES_BASE = '/';
 
 // Vite rebases imported assets, HTML and CSS, but not public-file strings in JS/JSX.
 // Match only the beginning of a local asset literal (including template literals
