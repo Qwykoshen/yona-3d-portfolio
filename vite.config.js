@@ -36,7 +36,7 @@ export default defineConfig({
       '/sanity-cdn': {
         target: 'https://cdn.sanity.io',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\\/sanity-cdn/, '')
+        rewrite: (path) => path.replace(/^\/sanity-cdn/, '')
       }
     }
   }
