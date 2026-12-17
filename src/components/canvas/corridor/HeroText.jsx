@@ -7,6 +7,9 @@ import * as THREE from 'three';
 const RUBIK_SCRIBBLE_URL = '/fonts/RubikScribble-Regular.ttf';
 const CABIN_SKETCH_URL = '/fonts/CabinSketch-Regular.ttf';
 
+// 走廊主标题文字 —— 改成你自己的名字/品牌
+const HERO_WORD = 'YONA';
+
 // Global flag - draw animation only happens ONCE per page load
 let hasPlayedDrawAnimation = false;
 
@@ -54,13 +57,28 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
     // Pre-allocate Vector3 to avoid per-frame garbage collection
     const worldPosVec = useRef(new THREE.Vector3());
 
-    // Letter positions for ITOM split effect
-    const letters = useMemo(() => [
-        { char: 'I', baseX: -0.95, splitDir: -1.6, delay: 0 },
-        { char: 'T', baseX: -0.43, splitDir: -0.6, delay: 0 },
-        { char: 'O', baseX: 0.23, splitDir: 0.6, delay: 0 },
-        { char: 'M', baseX: 0.95, splitDir: 1.8, delay: 0 },
-    ], []);
+    // Hero word (placeholder) — 替换为你自己的名字/品牌即可，支持任意长度与空格
+    const letters = useMemo(() => {
+        const chars = HERO_WORD.split('');
+        const n = chars.length;
+        const totalWidth = n > 1 ? Math.min(2.6, 0.62 * n) : 0;
+        const step = n > 1 ? totalWidth / (n - 1) : 0;
+        const half = totalWidth / 2 || 1;
+        return chars.map((ch, i) => {
+            const baseX = -totalWidth / 2 + step * i;
+            const norm = baseX / half;
+            return { char: ch, baseX, splitDir: norm * 1.8, delay: 0 };
+        });
+    }, []);
+
+    // 依据字数自动缩放主标题字号，避免多个字母重叠
+    const heroFontSize = useMemo(() => {
+        const n = letters.length || 1;
+        if (n <= 1) return 0.9;
+        const totalWidth = Math.min(2.6, 0.62 * n);
+        const slot = totalWidth / (n - 1);
+        return Math.max(0.42, Math.min(0.9, slot * 1.5));
+    }, [letters]);
 
     // Tagline words for split effect
     const taglineWords = useMemo(() => [
@@ -134,10 +152,10 @@ const HeroText = ({ position = [0, 0.3, 0] }) => {
             {/* ITOM Letters - Rubik Scribble font with fade-in animation */}
             {letters.map((letter, i) => (
                 <Text
-                    key={letter.char}
+                    key={i}
                     ref={(el) => (letterRefs.current[i] = el)}
                     position={[letter.baseX, 0.2, 0]}
-                    fontSize={0.9}
+                    fontSize={heroFontSize}
                     font={RUBIK_SCRIBBLE_URL}
                     color="#ffffff"
                     outlineWidth={0.012}

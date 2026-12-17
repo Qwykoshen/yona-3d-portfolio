@@ -12,7 +12,7 @@ import PaperMaterial from './PaperMaterial';
 import GalleryClouds from './GalleryClouds';
 import { useAudio } from '../../../../context/AudioManager';
 import { usePaintMaterial } from './usePaintMaterial';
-import { useGalleryProjects } from '../../../../hooks/useSanityData';
+import { useGalleryCards, GalleryLabel, inScreenshot, slotX } from './GalleryCardPrint';
 
 // Reusable Vector3 to avoid allocations in useFrame
 const _tempScale = new THREE.Vector3();
@@ -34,44 +34,26 @@ export const GALLERY_INTERACTION_AUDIO_SETTINGS = {
 };
 
 // Define the unique projects and their textures
+// 占位卡面（中性素材，无任何原作者作品内容）
+const GALLERY_PLACEHOLDER_FRONT = '/textures/gallery/placeholder_card.webp';
+const GALLERY_PLACEHOLDER_PAINTED = '/textures/gallery/placeholder_card_painted.webp';
+
+// 五条独立记录；下方仍按 PROJECT_COUNT 循环取用。素材路径相对于 public。
 const FALLBACK_PROJECTS = [
-    {
-        id: 'monetune',
-        title: 'MONETUNE',
-        front: '/textures/gallery/monetuneprzod.webp',
-        painted: '/textures/gallery/monetuneprzod_painted.webp',
-        url: 'https://monetune.pl',
-        description: 'MoneTune is a step-by-step blueprint that teaches beginners how to generate passive income using AI-created music. Without any musical skills, you will learn how to easily produce professional tracks, publish them on platforms like Spotify, and monetize your digital assets.',
-        techStack: ['/textures/gallery/wordpresslogo.webp', '/textures/gallery/elementorlogo.webp', '/textures/gallery/phplogo.webp', '/textures/gallery/csslogo.webp']
-    },
-    {
-        id: 'timber',
-        title: 'TIMBERKITTY',
-        front: '/textures/gallery/timberkittyprzod.webp',
-        painted: '/textures/gallery/timberkittyprzod_painted.webp',
-        url: 'https://timberkitty.netlify.app',
-        description: 'TimberKitty is an addictive, free-to-play browser arcade game built in pure JavaScript. Players control a lumberjack cat to chop wood, save birds, complete daily missions, and compete on global leaderboards.',
-        techStack: ['/textures/gallery/jslogo.webp', '/textures/gallery/htmllogo.webp', '/textures/gallery/csslogo.webp', '/textures/gallery/firebaselogo.webp']
-    },
-    {
-        id: 'young',
-        title: 'YOUNG MULTI',
-        front: '/textures/gallery/youngmultiprzod.webp',
-        painted: '/textures/gallery/youngmultiprzod_painted.webp',
-        url: 'https://young-multi-strona.netlify.app',
-        description: 'A sleek, modern concept website dedicated to the Polish rapper and creator Young Multi. It serves as a promotional landing page designed to highlight his personal brand, music, and online presence.',
-        techStack: ['/textures/gallery/reactlogo.webp', '/textures/gallery/tailwindlogo.webp', '/textures/gallery/htmllogo.webp', '/textures/gallery/netlifylogo.webp']
-    },
-    {
-        id: 'bio',
-        title: 'BIO',
-        front: '/textures/gallery/bioprzod.webp',
-        painted: '/textures/gallery/bioprzod_painted.webp',
-        url: 'https://tomkingbio.netlify.app',
-        description: 'A fast, modern personal bio page serving as a central hub for my digital footprint. It showcases my latest coding projects, web development services, YouTube videos, and recommended music artists.',
-        techStack: ['/textures/gallery/htmllogo.webp', '/textures/gallery/csslogo.webp', '/textures/gallery/jslogo.webp', '/textures/gallery/netlifylogo.webp']
-    },
-];
+    { id: 'placeholder-01', title: 'PROJECT 01' },
+    { id: 'placeholder-02', title: 'PROJECT 02' },
+    { id: 'placeholder-03', title: 'PROJECT 03' },
+    { id: 'placeholder-04', title: 'PROJECT 04' },
+    { id: 'placeholder-05', title: 'PROJECT 05' },
+].map(project => ({
+    front: GALLERY_PLACEHOLDER_FRONT,
+    // 自定义封面没有上色版时，悬停继续使用同一张封面。
+    painted: project.front ? '' : GALLERY_PLACEHOLDER_PAINTED,
+    screenshot: '',
+    techStack: [], // 每项：{ name: '技术名称', icon: '/路径/图标.webp' }
+    url: '',
+    ...project,
+}));
 
 const PROJECT_COUNT = 10; // Keep the count for the infinite scroll feel
 const GAP = 2.5;
@@ -208,9 +190,9 @@ const GalleryRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
     // We use matchMedia('(hover: hover)') to detect devices with a cursor/hover capability
     const [canHover, setCanHover] = useState(() => typeof window !== 'undefined' ? window.matchMedia('(hover: hover)').matches : true);
 
-    // Pobieranie danych z Sanity.io (fallback do starych danych)
-    const sanityProjects = useGalleryProjects();
-    const activeProjects = sanityProjects || FALLBACK_PROJECTS;
+    const activeProjects = useGalleryCards(canHover);
+    const projects = useMemo(() => Array.from({ length: PROJECT_COUNT },
+        (_, index) => activeProjects[index % activeProjects.length]), [activeProjects]);
 
     useEffect(() => {
         const mq = window.matchMedia('(hover: hover)');
@@ -218,80 +200,6 @@ const GalleryRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
         mq.addEventListener('change', handleHoverChange);
         return () => mq.removeEventListener('change', handleHoverChange);
     }, []);
-
-    // Load all project front textures in a flat array
-    const textureUrls = activeProjects.map(p => p.front);
-    const projectTextures = useTexture(textureUrls);
-
-    // Load painted textures only on desktop, fallback to front if mobile/touch
-    const paintedUrls = activeProjects.map(p => (canHover && p.painted) ? p.painted : p.front);
-    const paintedTextures = useTexture(paintedUrls);
-
-    // Load the universal back texture and the button texture conditionally
-    const backTextureRaw = useTexture(canHover ? '/textures/gallery/tylkartki_painted.webp' : '/textures/gallery/tylkartki.webp');
-    const overlayTextureRaw = useTexture(canHover ? '/textures/gallery/przyciskdotylukartki_painted.webp' : '/textures/gallery/przyciskdotylukartki.webp');
-
-    // Preload tech stack logos to prevent stuttering on first flip
-    // We use the same conditional logic: painted on desktop, regular on touch
-    const allLogos = useMemo(() => {
-        const names = [
-            'csslogo', 'elementorlogo', 'firebaselogo', 'htmllogo',
-            'jslogo', 'netlifylogo', 'phplogo', 'reactlogo',
-            'tailwindlogo', 'wordpresslogo'
-        ];
-        return names.map(name => {
-            if (!canHover) return `/textures/gallery/${name}.webp`;
-            if (name === 'csslogo') return `/textures/gallery/css3logo_painted.webp`;
-            return `/textures/gallery/${name}_painted.webp`;
-        });
-    }, [canHover]);
-    
-    useTexture(allLogos);
-
-    // Construct the full list of projects (repeated) with textures attached
-    const projects = useMemo(() => {
-        return Array.from({ length: PROJECT_COUNT }).map((_, i) => {
-            const projectIndex = i % activeProjects.length;
-            const projectData = activeProjects[projectIndex];
-
-            // Extract front texture
-            const frontTex = projectTextures[projectIndex];
-            const paintedTex = paintedTextures[projectIndex];
-
-            // Configure textures
-            if (frontTex) {
-                frontTex.colorSpace = THREE.SRGBColorSpace;
-                // frontTex.encoding = THREE.sRGBEncoding;
-            }
-            if (paintedTex) {
-                paintedTex.colorSpace = THREE.SRGBColorSpace;
-            }
-            if (backTextureRaw) {
-                backTextureRaw.colorSpace = THREE.SRGBColorSpace;
-            }
-            if (overlayTextureRaw) {
-                overlayTextureRaw.colorSpace = THREE.SRGBColorSpace;
-            }
-
-            // Map tech stack logos to the correct version (painted or regular)
-            const techStack = projectData.techStack.map(path => {
-                if (!canHover) return path; // Keep regular
-                const name = path.split('/').pop().replace('.webp', '');
-                if (name === 'csslogo') return '/textures/gallery/css3logo_painted.webp';
-                return `/textures/gallery/${name}_painted.webp`;
-            });
-
-            return {
-                ...projectData,
-                index: i,
-                frontTexture: frontTex,
-                paintedTexture: (paintedTex !== frontTex && canHover) ? paintedTex : null,
-                backTexture: backTextureRaw,
-                buttonTexture: overlayTextureRaw,
-                techStack: techStack
-            };
-        });
-    }, [projectTextures, backTextureRaw, overlayTextureRaw]);
 
     // Function to scroll to a specific project index
     const scrollToIndex = (index, onComplete) => {
@@ -925,8 +833,10 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
         }
     }));
 
+    const [shotIndex, setShotIndex] = useState(0);
     const handleClick = (e) => {
         e.stopPropagation();
+        if (!isSelected) setShotIndex(0);
         if (onClick) onClick(index);
     };
 
@@ -1127,13 +1037,17 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
                 ref={paperRef}
                 position={[0, -1.1, 0]}
             >
-                <mesh>
+                <mesh onClick={project.backTextures.length > 1 && isSelected && !isScrolling && !isAnimating && !isTransitioning ? e => {
+                    if (!inScreenshot(e.uv)) return; // Let the rest of the paper flip as before.
+                    e.stopPropagation();
+                    setShotIndex(i => (i + 1) % project.backTextures.length);
+                } : undefined}>
                     <planeGeometry args={[1.5, 2, 16, 16]} />
                     <PaperMaterial
                         ref={materialRef}
                         color="#ffffff"
                         map={project.frontTexture}
-                        mapBack={project.backTexture}
+                        mapBack={project.backTextures[shotIndex]}
                         mapPainted={project.paintedTexture}
                         side={THREE.DoubleSide}
                         roughness={0.6}
@@ -1158,142 +1072,27 @@ const ProjectCard = memo(forwardRef(({ index, project, clothespinTexture, curren
                         />
                     </mesh>
 
-                    {/* Warstwa 2: Napis OPEN PROJECT (bez eventów) */}
-                    <Text
-                        ref={openTextRef}
-                        position={[0, 0, 0.01]}
-                        fontSize={0.11}
-                        color={btnHovered ? "#333333" : "#1c1c1c"}
-                        font="/fonts/CabinSketch-Bold.ttf"
-                        anchorX="center"
-                        anchorY="middle"
-                        fillOpacity={0} // Start hidden
-                    >
-                        OPEN PROJECT
-                    </Text>
-
-                    {/* Warstwa 3: Niewidoczny hit-area pokrywający cały przycisk - łapie WSZYSTKIE eventy */}
-                    <mesh
-                        position={[0, 0, 0.02]}
-                        onClick={(e) => {
-                            if (isSelected && !isTransitioning) {
+                    <GalleryLabel text={project.url ? 'OPEN PROJECT' : '仓库待补'}
+                        position={[0, 0, 0.01]} width={1.05} height={0.15} size={68} />
+                    {isSelected && !isTransitioning && (
+                        <mesh position={[0, 0, 0.02]}
+                            onClick={e => {
                                 e.stopPropagation();
-                                window.open(project.url, '_blank');
-                            }
-                        }}
-                        onPointerEnter={(e) => {
-                            if (isSelected && !isTransitioning) {
-                                e.stopPropagation();
-                                setBtnHovered(true);
-                            }
-                        }}
-                        onPointerLeave={(e) => {
-                            if (isSelected && !isTransitioning) {
-                                e.stopPropagation();
-                            }
-                            setBtnHovered(false);
-                        }}
-                    >
-                        <planeGeometry args={[1.2, 1.2 / 3.613]} />
-                        <meshBasicMaterial color="#e0e0e0" transparent={true} opacity={0} />
-                    </mesh>
+                                if (project.url && !isAnimating) window.open(project.url, '_blank', 'noopener,noreferrer');
+                            }}
+                            onPointerOver={e => { e.stopPropagation(); setBtnHovered(Boolean(project.url)); }}
+                            onPointerOut={() => setBtnHovered(false)}>
+                            <planeGeometry args={[1.2, 1.2 / 3.613]} />
+                            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+                        </mesh>
+                    )}
                 </group>
 
-                {/* === TEKST NA PLECACH KARTKI (PROJECT DETAILS) === */}
-                <group
-                    ref={detailsGroupRef}
-                    position={[0, -0.5, 0]} // Miejsce u góry (gdy Y=0.75 to dół, to Y=-0.4 to góra)
-                    rotation={[Math.PI, 0, 0]}
-                >
-                    <Text
-                        ref={detailsTextRef1}
-                        position={[0, 0.28, 0.01]} // Względem środka detailsGroupRef, wyżej
-                        fontSize={0.10}
-                        color="#1c1c1c"
-                        font="/fonts/CabinSketch-Bold.ttf"
-                        anchorX="center"
-                        anchorY="middle"
-                        fillOpacity={0} // Start hidden
-                    >
-                        PROJECT DETAILS:
-                    </Text>
-
-                    <Text
-                        ref={detailsTextRef2}
-                        position={[0, 0.2, 0.01]} // Poniżej nagłówka
-                        fontSize={0.06}
-                        color="#333333"
-                        font="/fonts/CabinSketch-Bold.ttf"
-                        anchorX="center"
-                        anchorY="top"
-                        maxWidth={1.1} // Maksymalna szerokość zanim zacznie łamać linie
-                        lineHeight={1.4}
-                        textAlign="center"
-                        fillOpacity={0} // Start hidden
-                    >
-                        {project.description || "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco."}
-                    </Text>
+                {/* Text and artwork bend with the paper shader. Only small
+                    slot targets and the independent button need moving hit areas. */}
+                <group ref={techStackGroupRef} position={[0, 0.46875, 0]} rotation={[Math.PI, 0, 0]}>
+                    {isSelected && !isAnimating && !isTransitioning && <TechHover techs={project.techStack} />}
                 </group>
-
-                {/* === SEKCJA TECH STACK NA PLECACH KARTKI === */}
-                <group
-                    ref={techStackGroupRef}
-                    position={[0, 0.30, 0]} // Pomiędzy Project Details a przyciskiem Open Project
-                    rotation={[Math.PI, 0, 0]}
-                >
-                    <Text
-                        ref={techTextRef}
-                        position={[0, 0.15, 0.01]}
-                        fontSize={0.08}
-                        color="#1c1c1c"
-                        font="/fonts/CabinSketch-Bold.ttf"
-                        anchorX="center"
-                        anchorY="middle"
-                        fillOpacity={0} // Start hidden
-                    >
-                        TECH STACK
-                    </Text>
-
-                    {/* Kontener na loga układane poziomo */}
-                    <group position={[0, -0.05, 0.01]}>
-                        {project.techStack && project.techStack.map((logoPath, idx) => {
-                            // Rozstawienie kwadracików (4 sztuki wyśrodkowane)
-                            const spacing = 0.30;
-                            const startX = -((project.techStack.length - 1) * spacing) / 2;
-                            const xPos = startX + (idx * spacing);
-
-                            return (
-                                <TechStackLogo key={idx} path={logoPath} position={[xPos, 0, 0]} />
-                            );
-                        })}
-                    </group>
-                </group>
-
-                {/* 
-                  === TEKST / TYTUŁY PROJEKTÓW ===
-                  Tu możesz łatwo dostosować wygląd każdego napisu.
-                  
-                  position: [X, Y, Z] 
-                  > X to lewo/prawo (0 to środek)
-                  > Y to góra/dół (np. 0.75 to góra kartki, -0.75 dół)
-                  > Z nie ruszać. Skrypt powyżej sam wylicza Z, żeby napis zginał się i przyklejał do fali kartki!
-                  
-                  fontSize: rozmiar fontu (domyślnie 0.15)
-                  color: kolor napisu
-                  font: opcjonalnie dajesz tu inną czcionkę z folderu /public/fonts/
-                */}
-                <Text
-                    ref={textRef}
-                    position={[0, 0.7, 0]} // Tylko dwa pierwsze parametry [X, Y] mają tutaj znaczenie
-                    fontSize={0.20}
-                    color="#1c1c1c"
-                    font="/fonts/CabinSketch-Bold.ttf"
-                    anchorX="center"
-                    anchorY="middle"
-                    fillOpacity={0} // Start hidden
-                >
-                    {project.title}
-                </Text>
 
                 <PositionalAudio
                     ref={paperAudioRef}
@@ -1348,19 +1147,27 @@ const RightSideHouses = ({ texture, baseWidth, baseHeight, cropAmount }) => {
     );
 };
 
-// Sub-component for individual tech stack logos
-const TechStackLogo = ({ path, position }) => {
-    const texture = useTexture(path);
-
-    return (
-        <mesh position={position}>
-            <planeGeometry args={[0.17, 0.17]} />
-            <meshBasicMaterial color="#ffffff"
-                map={texture}
-                transparent={true}
-            />
-        </mesh>
-    );
-};
+// Restrict raycasts to occupied squares. The name temporarily covers the TECH
+// STACK heading (above the row), never the OPEN PROJECT button below it.
+function TechHover({ techs }) {
+    const [active, setActive] = useState(null);
+    return <>
+        {techs.slice(0, 4).map((tech, i) => <mesh key={tech.name}
+            position={[slotX(i), 0, 0.012]}
+            onPointerOver={e => { e.stopPropagation(); setActive(i); }}
+            onPointerOut={() => setActive(current => current === i ? null : current)}>
+            <planeGeometry args={[90 / 512, 90 / 512]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>)}
+        {active !== null && <group position={[0, 0.166, 0.015]}>
+            <mesh raycast={() => null}>
+                <planeGeometry args={[1.32, 0.115]} />
+                <meshBasicMaterial color="#f5efdf" toneMapped={false} />
+            </mesh>
+            <GalleryLabel text={techs[active].name} position={[0, 0, 0.003]}
+                width={1.28} height={0.105} size={50} />
+        </group>}
+    </>;
+}
 
 export default GalleryRoom;

@@ -9,8 +9,60 @@ import { TextureLoader } from 'three';
 import FloatingCodeParticles from './FloatingCodeParticles';
 import { PositionalAudio } from '@react-three/drei';
 import { useAudio } from '../../../../context/AudioManager';
-import { useStudioContent } from '../../../../hooks/useSanityData';
-import '../../shaders/RevealMaterial';
+import { RevealMaterial } from '../../shaders/RevealMaterial';
+import { addCoverSaturation, coverTarget, createTowerWindow, finishStudioWipe, towerY } from './studioPresentation';
+
+function compileStudioSketch(shader) {
+    RevealMaterial.prototype.onBeforeCompile.call(this, shader);
+    finishStudioWipe(shader);
+}
+const studioSketchKey = () => 'studio-sketch-wipe-v1';
+const studioCoverKey = () => 'studio-cover-saturation-wipe-v1';
+// Safe inset shared by the sketch and painted front art (left, top, right, bottom).
+// The CRT controls, monitor chin and phone speaker must stay outside the picture.
+const SCREEN_RECT = {
+    tv: [0.145, 0.18, 0.68, 0.70],
+    monitor: [0.055, 0.10, 0.945, 0.86],
+    phone: [0.08, 0.14, 0.92, 0.85],
+};
+
+function StudioScreen({ item, paintOnBeforeCompile, saturation }) {
+    const compile = useCallback(shader => {
+        paintOnBeforeCompile(shader);
+        addCoverSaturation(shader, saturation);
+    }, [paintOnBeforeCompile, saturation]);
+    const [map, setMap] = useState(null);
+    useEffect(() => {
+        let active = true;
+        const texture = new THREE.TextureLoader().load(item.cover, loaded => {
+            if (!active) return;
+            loaded.colorSpace = THREE.SRGBColorSpace;
+            setMap(loaded);
+        }, undefined, () => { if (active) setMap(null); });
+        return () => { active = false; texture.dispose(); };
+    }, [item.cover]);
+
+    if (!map?.image?.width || !map.image.height) return null;
+    const [left, top, right, bottom] = SCREEN_RECT[item.device];
+    const width = item.width * (right - left);
+    const height = item.height * (bottom - top);
+    const scale = Math.min(width / map.image.width, height / map.image.height);
+    const x = item.width * ((left + right) / 2 - 0.5);
+    const y = item.height * (0.5 - (top + bottom) / 2);
+    return (
+        <group position={[x, y, item.depth / 2 + 0.002]}>
+            <mesh raycast={() => null}>
+                <planeGeometry args={[width, height]} />
+                <meshBasicMaterial color="#202020" transparent onBeforeCompile={paintOnBeforeCompile} />
+            </mesh>
+            <mesh position-z={0.001} raycast={() => null}>
+                <planeGeometry args={[map.image.width * scale, map.image.height * scale]} />
+                <meshBasicMaterial map={map} toneMapped={false} transparent onBeforeCompile={compile} customProgramCacheKey={studioCoverKey} />
+            </mesh>
+        </group>
+    );
+}
+
 import { isTouchDevice } from '../../../../utils/deviceDetect';
 import { usePaintMaterial } from '../Gallery/usePaintMaterial';
 
@@ -107,9 +159,7 @@ const StudioRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
     const { globalVolume, isMuted } = useAudio();
     const effectiveVolume = isMuted ? 0 : AUDIO_SETTINGS.volume * globalVolume;
 
-    // Pobieranie danych z Sanity.io (fallback do starych danych)
-    const sanityContent = useStudioContent();
-    const activeContent = sanityContent || CONTENT_DATA;
+    const activeContent = CONTENT_DATA;
 
     const audioRef = useRef();
     useEffect(() => {
@@ -125,7 +175,13 @@ const StudioRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
     }, [isExiting, isTeleporting, hidePopup]);
 
     // ===== PAINT TRANSITION (top-to-bottom) =====
-    const { onBeforeCompile: paintOnBeforeCompile, animatePaint, resetPaint, uniformsData: paintUniforms, updateRoomOrigin } = usePaintMaterial(STUDIO_PAINT_CONFIG);
+    const { onBeforeCompile: compileRoomPaint, animatePaint, resetPaint, uniformsData: paintUniforms, updateRoomOrigin } = usePaintMaterial(STUDIO_PAINT_CONFIG);
+    const paintOnBeforeCompile = useCallback(shader => {
+        compileRoomPaint(shader);
+        finishStudioWipe(shader);
+    }, [compileRoomPaint]);
+    const measureWindow = useMemo(createTowerWindow, []);
+    const fallPhase = useRef(0);
 
     const [isTransitioning, setIsTransitioning] = useState(false);
 
@@ -157,8 +213,8 @@ const StudioRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
         return [...activeContent].sort((a, b) => new Date(b.date) - new Date(a.date))[0];
     }, [activeContent]);
 
-    // Monitor Y offsets for falling animation (mutable)
-    const monitorOffsets = useRef([]);
+    // Actual rendered Y is used as the pivot while zooming to a card.
+    const focusY = useRef(0);
     // Refs to monitor meshes for direct position updates (avoids 28 useFrame hooks)
     const monitorRefs = useRef([]);
 
@@ -188,34 +244,24 @@ const StudioRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
         }
     });
 
-    // Build cylindrical tower - all monitors at same radius, shuffled content, staggered heights
+    // Keep mixed device shapes around the tower without re-dealing videos on resize.
     const monitorData = useMemo(() => {
         const items = [];
+        const byPlatform = Object.groupBy(activeContent, item => item.platform);
+        const slots = Object.values(byPlatform).flatMap(group => group.map((item, index) => ({
+            item, phase: index / group.length,
+        }))).sort((a, b) => a.phase - b.phase).map(entry => entry.item);
 
-        // Shuffle content for mixed appearance (seeded for consistency)
-        let shuffledContent = [...activeContent].sort(() => 0.5 - Math.random());
-        
-        // Ensure the tower is extremely tall (at least 12 rings = 48 items)
-        // so that the teleportation boundaries are far outside the camera's view.
-        if (shuffledContent.length > 0) {
-            while (shuffledContent.length < 48) {
-                shuffledContent = [...shuffledContent, ...[...activeContent].sort(() => 0.5 - Math.random())];
-            }
-        }
-
-        // Calculate how many rings we need
-        const totalMonitors = shuffledContent.length;
-        const ringsNeeded = Math.ceil(totalMonitors / MONITORS_PER_RING);
-
+        const ringsNeeded = Math.ceil(slots.length / MONITORS_PER_RING);
         let contentIndex = 0;
         const currentRadius = responsiveParams.towerRadius;
 
-        for (let ring = 0; ring < ringsNeeded && contentIndex < shuffledContent.length; ring++) {
+        for (let ring = 0; ring < ringsNeeded && contentIndex < slots.length; ring++) {
             const angleStep = (Math.PI * 2) / MONITORS_PER_RING;
             const angleOffset = ring % 2 === 0 ? 0 : angleStep / 2; // Offset alternate rings
 
-            for (let i = 0; i < MONITORS_PER_RING && contentIndex < shuffledContent.length; i++) {
-                const contentItem = shuffledContent[contentIndex];
+            for (let i = 0; i < MONITORS_PER_RING && contentIndex < slots.length; i++) {
+                const contentItem = slots[contentIndex];
                 const platform = PLATFORM_CONFIG[contentItem.platform] || {
                     shape: contentItem.device || 'monitor',
                     color: '#ffffff',
@@ -266,16 +312,12 @@ const StudioRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
             }
         }
 
-        // Initialize offsets
-        monitorOffsets.current = items.map(() => 0);
-
-        // Pre-compute totalHeight for seamless loop (avoid calculating in useFrame)
-        const minBaseY = items.length > 0 ? Math.min(...items.map(m => m.baseY)) : 0;
-        const maxBaseY = items.length > 0 ? Math.max(...items.map(m => m.baseY)) : 0;
-        // Make sure we have a baseline height so monitors don't instantly teleport if there's only 1 row
-        const totalHeight = Math.max(VERTICAL_SPACING * 3, maxBaseY - minBaseY + VERTICAL_SPACING);
-
-        return { items, totalHeight };
+        // Jitter is a per-slot offset, not an extra ring at the seam.
+        const totalHeight = Math.max(1, ringsNeeded) * VERTICAL_SPACING;
+        // Enclose all body corners, including the front-mounted screen.
+        const radius = currentRadius + Math.max(...items.map(m => Math.hypot(m.width / 2, m.depth / 2 + 0.003)));
+        const halfHeight = Math.max(...items.map(m => m.height / 2)) + 0.02;
+        return { items, totalHeight, radius, halfHeight };
     }, [latestContent?.id, responsiveParams.towerRadius, activeContent]);
 
     // Destructure for easier access
@@ -371,6 +413,7 @@ const StudioRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
         if (dragDistance.current > 5 || isAnimating || !towerRef.current) return;
 
         setIsAnimating(true);
+        focusY.current = monitorRefs.current[item.index].position.y;
         setSelectedMonitor(item);
         rotationVelocity.current = 0;
 
@@ -415,11 +458,9 @@ const StudioRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
                     originalCameraY.current = camera.position.y;
                 }
 
-                // Monitor's world Y position
-                // Group is at y=-1.2, tower at y=0 relative to group
-                // Monitor's current Y = baseY + offset
-                const monitorCurrentY = item.baseY + (monitorOffsets.current[item.index] || 0);
-                const monitorWorldY = -1.2 + monitorCurrentY + responsiveParams.yOffset;
+                // Keep the original per-breakpoint framing, but use the exact
+                // visible instance's wrapped Y (not its logical ring height).
+                const monitorWorldY = -1.2 + focusY.current + responsiveParams.yOffset;
 
                 // STEP 3: Move camera FORWARD (in the direction it's looking)
                 // Store original camera position if not stored
@@ -514,36 +555,21 @@ const StudioRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
             const targetDrift = fallSpeed.current > 0 ? BASE_FALL_SPEED : -BASE_FALL_SPEED;
             fallSpeed.current = THREE.MathUtils.lerp(fallSpeed.current, targetDrift, 1.0 - SPEED_DECAY);
 
-            // totalHeight is now pre-computed in useMemo for performance
-            // Update all monitor offsets and positions in a single loop (no child useFrames needed)
-            monitors.forEach((monitor, index) => {
-                // Update offset
-                monitorOffsets.current[index] -= fallSpeed.current * delta;
-
-                // Calculate current Y
-                const currentY = monitor.baseY + monitorOffsets.current[index];
-
-                // If below threshold (-10.0), teleport to top (seamless loop)
-                // If moving UP (negative speed), check TOP threshold (totalHeight - 10.0)
-                if (currentY < -10.0 && fallSpeed.current > 0) {
-                    // Falling Down -> Reset to top
-                    monitorOffsets.current[index] += totalHeight;
-                } else if (currentY > totalHeight - 10.0 && fallSpeed.current < 0) {
-                    // Moving Up -> Reset to bottom
-                    monitorOffsets.current[index] -= totalHeight;
-                }
-
-                // Direct DOM update - bypass React reconciliation for performance
-                const ref = monitorRefs.current[index];
-                if (ref) {
-                    ref.position.y = monitor.baseY + monitorOffsets.current[index];
-                }
-            });
-
-            // Update particle refs directly (no setState = no re-render = smooth!)
+            fallPhase.current = THREE.MathUtils.euclideanModulo(fallPhase.current - fallSpeed.current * delta, totalHeight);
             particleTowerRotation.current = towerRef.current.rotation.y;
-            particleFallOffset.current = fallSpeed.current; // Pass velocity, not offset!
+            particleFallOffset.current = fallSpeed.current;
         }
+
+        // Re-evaluate the seam even while scrolling is frozen: the camera can
+        // still be entering, framing a selected card, returning, or resizing.
+        const window = measureWindow(camera, towerRef.current, monitorData.radius, totalHeight, monitorData.halfHeight);
+        monitors.forEach((monitor, index) => {
+            const block = monitorRefs.current[index];
+            if (!block) return;
+            const relativeY = selectedMonitor ? monitor.baseY - selectedMonitor.baseY : monitor.baseY;
+            block.position.y = towerY(relativeY, selectedMonitor ? 0 : fallPhase.current,
+                totalHeight, window, selectedMonitor ? focusY.current : 0);
+        });
     });
 
     return (
@@ -575,7 +601,7 @@ const StudioRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
 
                 {monitors.map((item, index) => (
                     <MonitorBlock
-                        key={`${item.id}-${index}`}
+                        key={item.id}
                         item={item}
                         index={index}
                         meshRef={(el) => { monitorRefs.current[index] = el; }}
@@ -750,10 +776,16 @@ const MonitorBlock = memo(({ item, meshRef, isSelected, onMonitorClick, disabled
 
     // --- HOVER STATE MANAGEMENT (NO REACT RE-RENDERS!) ---
     const isHoveredRef = useRef(false);
+    const saturation = useMemo(() => ({ value: 0 }), []);
+    useEffect(() => () => gsap.killTweensOf(saturation), [saturation]);
 
     const updatePaintState = useCallback(() => {
         if (!faceConfig) return;
 
+        // The cover follows pointer hover only; selecting a card keeps the
+        // original painted-shell animation but does not latch the photograph.
+        const target = coverTarget(isHoveredRef.current, isTouch);
+        gsap.to(saturation, { value: target, duration: target ? 0.8 : 0.5, ease: 'power2.out', overwrite: true });
         const shouldPaint = !isTouch && (isHoveredRef.current || isSelected);
         const targetProgress = shouldPaint ? 1.0 : 0.0;
         const duration = shouldPaint ? 0.8 : 0.5;
@@ -842,6 +874,8 @@ const MonitorBlock = memo(({ item, meshRef, isSelected, onMonitorClick, disabled
                             <revealMaterial color="#e0e0e0"
                                 key={`s${i}`}
                                 ref={matRefs[i]}
+                                onBeforeCompile={compileStudioSketch}
+                                customProgramCacheKey={studioSketchKey}
                                 attach={`material-${i}`}
                                 map={face.sketch}
                                 transparent={true}
@@ -859,6 +893,7 @@ const MonitorBlock = memo(({ item, meshRef, isSelected, onMonitorClick, disabled
                     }
                 })}
             </mesh>
+            {item.poster && <StudioScreen item={item} paintOnBeforeCompile={paintOnBeforeCompile} saturation={saturation} />}
         </group>
     );
 });

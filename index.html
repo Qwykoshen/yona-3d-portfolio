@@ -3,44 +3,46 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="preconnect" href="https://cdn.sanity.io" crossorigin />
-  <link rel="preconnect" href="https://kv5wjjmj.apicdn.sanity.io" crossorigin />
   <link rel="preload" as="image" href="/textures/paper-texture.webp" type="image/webp" fetchpriority="high" crossorigin="anonymous">
   <link rel="icon" type="image/png" href="/favico.png" />
   <link rel="apple-touch-icon" href="/favico.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="google-site-verification" content="hJ5aPZ41MvWj8wpgBteG7wWeOaKQk0TrSWgfKrTTE50" />
-  <meta name="google-site-verification" content="xHP9fuTfxKEJaZ1C9d_MYu1jQhgAsHJLSol3j5f55yA" />
+  <!-- TODO(SEO): 原作者的 Google Search Console 验证码已移除。域名确定并绑定 Search Console 后，
+       请把你自己的 google-site-verification 标签加回此处。 -->
   <meta name="theme-color" content="#fafafa" />
 
   <!-- SEO Meta Tags -->
-  <title>Tomasz "ITom" Szmajda | Creative 3D Portfolio</title>
+  <title>Yona（沈怡凝）| AI 应用实践者 · AIGC 创作与 AI 产品体验</title>
   <meta name="description"
-    content="Interactive 3D developer portfolio by Tomasz 'ITom' Szmajda. Explore WebGL experiments, React projects & GSAP animations in a hand-drawn gallery." />
-  <meta name="author" content="Tomasz Szmajda" />
+    content="Yona（沈怡凝）的个人作品集 —— AI 应用实践者，专注于智能体应用、AIGC 创作与 AI 产品体验。以交互式 3D 场景呈现作品与项目。" />
+  <meta name="author" content="沈怡凝 (Yona)" />
   <meta name="keywords"
-    content="Tomasz Szmajda, ITom, Tomasz ITom Szmajda, web developer portfolio, 3D web development, Three.js developer, React portfolio, frontend engineer" />
+    content="沈怡凝, Yona, AI 应用实践者, 智能体应用, Agent, AIGC 创作, AI 产品体验, AI 作品集, 生成式 AI, 创意开发" />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://itomdev.com/" />
+  <!-- TODO(域名): 域名确定后，将下方 canonical 替换为正式地址（如 https://example.com/） -->
+  <link rel="canonical" href="TODO_CANONICAL_URL" />
 
   <!-- Open Graph (Facebook, LinkedIn, Discord) -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Tomasz &quot;ITom&quot; Szmajda | Creative 3D Portfolio" />
+  <meta property="og:title" content="Yona（沈怡凝）| AI 应用实践者 · AIGC 创作与 AI 产品体验" />
   <meta property="og:description"
-    content="Interactive 3D developer portfolio by Tomasz 'ITom' Szmajda. Explore WebGL experiments, React projects & GSAP animations in a hand-drawn gallery." />
-  <meta property="og:url" content="https://itomdev.com/" />
-  <meta property="og:site_name" content="Tomasz Szmajda Portfolio" />
-  <meta property="og:image" content="https://itomdev.com/og-image.webp" />
+    content="Yona（沈怡凝）的个人作品集 —— AI 应用实践者，专注于智能体应用、AIGC 创作与 AI 产品体验。以交互式 3D 场景呈现作品与项目。" />
+  <!-- TODO(域名): 域名确定后，将下方 og:url 替换为正式地址 -->
+  <meta property="og:url" content="TODO_OG_URL" />
+  <meta property="og:site_name" content="Yona · Portfolio" />
+  <!-- TODO(分享图): 域名与分享图确定后，将下方 og:image 替换为正式图片地址（建议 1200x630） -->
+  <meta property="og:image" content="TODO_OG_IMAGE_URL" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:locale" content="en_US" />
+  <meta property="og:locale" content="zh_CN" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Tomasz &quot;ITom&quot; Szmajda | Creative 3D Portfolio" />
+  <meta name="twitter:title" content="Yona（沈怡凝）| AI 应用实践者 · AIGC 创作与 AI 产品体验" />
   <meta name="twitter:description"
-    content="Interactive 3D developer portfolio by Tomasz 'ITom' Szmajda. Explore WebGL experiments, React projects & GSAP animations in a hand-drawn gallery." />
-  <meta name="twitter:image" content="https://itomdev.com/og-image.webp" />
+    content="Yona（沈怡凝）的个人作品集 —— AI 应用实践者，专注于智能体应用、AIGC 创作与 AI 产品体验。以交互式 3D 场景呈现作品与项目。" />
+  <!-- TODO(分享图): 与 og:image 同步替换为正式图片地址 -->
+  <meta name="twitter:image" content="TODO_OG_IMAGE_URL" />
 
   <!-- Google Fonts: Hand-drawn + Primary -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,147 +73,90 @@
   <!-- SEO Fallback for WebGL SPAs (2026 Crawl Optimization) -->
   <div id="seo-content" class="sr-only-seo">
     <header>
-      <h1>Tomasz Szmajda (ITom Dev) | Creative 3D Web Developer & Frontend Engineer Portfolio</h1>
-      <p>Interactive, WebGL-powered portfolio showcasing the intersection of modern frontend engineering and immersive 3D art.</p>
+      <h1>Yona（沈怡凝）| AI 应用实践者 · 交互式 3D 作品集</h1>
+      <p>AI 应用实践者，专注于智能体应用、AIGC 创作与 AI 产品体验。以交互式 3D 场景呈现个人作品与项目。</p>
     </header>
-    
+
     <nav aria-label="Main Navigation">
       <ul>
-        <li><a href="/">Home (The Corridor)</a></li>
-        <li><a href="/gallery">Gallery & Projects</a></li>
-        <li><a href="/about">About Me (The Studio)</a></li>
-        <li><a href="/contact">Contact & Socials</a></li>
+        <li><a href="/">首页（走廊）</a></li>
+        <li><a href="/gallery">Gallery · 作品与项目</a></li>
+        <li><a href="/studio">Studio · 内容展示</a></li>
+        <li><a href="/about">About · 关于我</a></li>
+        <li><a href="/contact">Contact · 联系</a></li>
       </ul>
     </nav>
-    
+
     <main>
       <article id="home-corridor">
         <header>
-          <h2>Experience the 3D Corridor: A Journey Through Code and Art</h2>
+          <h2>走进交互式 3D 走廊：用 AI 与代码构建的体验</h2>
         </header>
         <section>
-          <h3>Welcome to the ITom Dev Digital Universe</h3>
+          <h3>欢迎来到 Yona 的作品空间</h3>
           <p>
-            Welcome to the interactive 3D portfolio of <strong>Tomasz Szmajda</strong>, widely recognized in the digital space as <strong>ITom</strong> or <strong>ITom Dev</strong>. 
-            If you are searching for an innovative Web Developer, a passionate Frontend Engineer, or a digital artist who uses code as his brush, you have arrived at the perfect destination. 
-            This website is not just a standard resume; it is an immersive, fully interactive WebGL experience built entirely from scratch. 
-            When you enter this portfolio, you find yourself in a carefully hand-drawn 3D corridor. Every texture, every frame, and every interactive element was custom-crafted to demonstrate what is possible when modern web technologies meet unbridled creativity.
+            这是 <strong>沈怡凝（Yona）</strong> 的交互式 3D 个人作品集。她是一位 <strong>AI 应用实践者</strong>，
+            专注于<strong>智能体应用</strong>、<strong>AIGC 创作</strong>与<strong>AI 产品体验</strong>。
+            本站不是一份静态简历，而是一个可步入、可交互的 3D 空间：从手绘风格的走廊出发，
+            经由不同的房间浏览作品、简介与联系方式。
           </p>
           <p>
-            My goal as a Creative Developer is to bridge the gap between static web pages and cinematic, game-like experiences running natively in the browser. 
-            By utilizing powerful tools like React Three Fiber, Three.js, and GSAP, I ensure that this 3D corridor runs smoothly across devices, maintaining high performance without sacrificing visual fidelity. 
-            The corridor serves as the central hub, offering doors that lead to different aspects of my professional life: my projects, my biography, and my contact information. 
-            Enjoy seamless transitions, detailed texturing, and a unique interface that breaks the mold of traditional corporate portfolios.
+            本站基于 React、Three.js（React Three Fiber）与 GSAP 等前端技术构建，
+            用于展示 AI 方向的项目实践与创作。更多具体项目与成果将随作品陆续补充。
           </p>
         </section>
       </article>
 
       <article id="about-me">
         <header>
-          <h2>About Tomasz "ITom" Szmajda: The Engineer Behind the Screen</h2>
+          <h2>关于沈怡凝（Yona）</h2>
         </header>
         <section>
-          <h3>My Developer Journey</h3>
+          <h3>个人简介</h3>
           <p>
-            My name is <strong>Tomasz Szmajda</strong> (ITom), and I am a dedicated Frontend Developer with a profound specialization in interactive web experiences. 
-            My journey in software engineering began with a fascination for how logic and aesthetics intertwine. Over the years, I have honed my skills not just in building functional websites, but in engineering products that leave a lasting impression on the user. 
-            I believe that the web of 2026 and beyond demands more than just responsive design; it demands motion, depth, and interactivity.
+            <strong>沈怡凝（Yona）</strong> 是一名 AI 应用实践者，专注于智能体应用、AIGC 创作与 AI 产品体验。
+            她关注如何把生成式 AI 与智能体能力落地为可用的产品与内容，并持续进行相关的个人项目实践。
           </p>
-        </section>
-        <section>
-          <h3>Core Technical Skills & Stack</h3>
+          <!-- TODO(关于我): 补充更详细的个人简介、教育 / 工作经历、技能清单与里程碑。 -->
           <p>
-            As a modern web developer, a robust and versatile technology stack is crucial. My tech stack is meticulously chosen to deliver high performance, scalability, and maintainability.
+            TODO：待补充完整的个人简介、技能与经历（未确认前不虚构）。
           </p>
-          <ul>
-            <li><strong>Core Fundamentals:</strong> Advanced JavaScript (ES6+), TypeScript, HTML5, semantic markup, and modern CSS architecture including SCSS, CSS Modules, and Tailwind CSS.</li>
-            <li><strong>Frameworks & Ecosystems:</strong> Deep expertise in <strong>React.js</strong> and <strong>Next.js</strong> for building lightning-fast, SEO-friendly web applications. I leverage the React ecosystem for state management, routing, and complex UI logic.</li>
-            <li><strong>3D Graphics & WebGL:</strong> My signature skill lies in 3D visualization using <strong>Three.js</strong> and <strong>React Three Fiber (R3F)</strong>. I create custom shaders, optimize complex geometries, and manage heavy 3D assets to ensure 60fps performance right in the browser.</li>
-            <li><strong>Animation:</strong> Mastery of <strong>GSAP (GreenSock Animation Platform)</strong> and Framer Motion to choreograph intricate, physics-based UI animations and scroll-linked experiences.</li>
-            <li><strong>Backend & Cloud:</strong> Experience integrating backend services using Node.js, Express, Firebase, and Supabase. I deploy predominantly on platforms like Vercel and Cloudflare Pages.</li>
-            <li><strong>Design Tooling:</strong> Proficient in bridging the gap between design and code using Figma, Adobe Photoshop, and Blender for 3D asset preparation.</li>
-          </ul>
         </section>
       </article>
 
       <article id="gallery-projects">
         <header>
-          <h2>The Gallery: Selected Works and Case Studies</h2>
+          <h2>Gallery：作品与项目</h2>
         </header>
         <p>
-          In the 3D gallery room, you can walk through an exhibition of my most significant commercial and personal projects. Here is a detailed breakdown of the work created by Tomasz Szmajda.
+          在 3D Gallery 房间中，可以浏览沈怡凝（Yona）的代表性项目与作品。
         </p>
-        
         <section>
-          <h3>MoneTune - Full-Stack Financial Dashboard</h3>
-          <p>
-            <strong>MoneTune</strong> is an expansive, full-stack web application born out of the necessity for better personal finance tracking and management. 
-            Built with a modern React frontend and a secure, scalable backend architecture, MoneTune helps users visualize their spending habits, track recurring subscriptions, and set dynamic budgeting goals. 
-            The UI features complex data visualization charts, real-time updates, and an intuitive dashboard that makes financial planning completely frictionless. 
-            Developing MoneTune challenged me to architect robust relational databases, handle sensitive user authentication securely, and optimize massive data-sets for instantaneous frontend rendering.
-          </p>
-        </section>
-
-        <section>
-          <h3>TimberKitty - Interactive Web Experience</h3>
-          <p>
-            <strong>TimberKitty</strong> represents my playful, creative side as a frontend engineer. This project is a highly interactive, animated web experience that utilizes modern CSS Grid, flexbox, and advanced logic to create a game-like interface within the DOM. 
-            It focuses heavily on micro-interactions—how buttons react, how items transition into view, and how the user feels while navigating the application. 
-            TimberKitty demonstrates my ability to take a whimsical design concept and bring it to life with precision, ensuring cross-browser compatibility and flawlessly smooth animations using custom hooks and GSAP. 
-            It stands as a testament to building web apps that are as fun to use as they are technically sound.
-          </p>
-        </section>
-
-        <section>
-          <h3>Young Multi Concept - 3D Collaboration</h3>
-          <p>
-            The <strong>Young Multi</strong> project is a cutting-edge web development initiative that heavily incorporates WebGL and Three.js capabilities. 
-            Designed as a promotional/editorial concept, this site uses scroll-based storytelling mapped to a 3D environment. 
-            As the user scrolls, the camera navigates through a custom 3D scene, dynamically triggering HTML overlays and React components. 
-            This project required advanced optimization techniques, including GLTF model compression, texture atlasing, and custom shader materials to ensure the experience remained fluid even on mid-tier mobile devices. 
-            It is a perfect example of what the modern web can achieve visually.
-          </p>
-        </section>
-
-        <section>
-          <h3>Open Source & Continuous Learning</h3>
-          <p>
-            Beyond these highlighted case studies, I am continuously experimenting with new frontend paradigms. Whether it's building 3D configurators, testing WebGPU performance, or contributing to various UI libraries, my code is always evolving. 
-            You can deep dive into my repositories, explore my coding style, and review my open-source contributions by visiting my official <a href="https://github.com/ITomPoland" target="_blank" rel="noopener noreferrer">GitHub profile</a>.
-          </p>
+          <h3>重点项目</h3>
+          <!-- TODO(作品): 待补充真实项目（名称 / 简介 / 图片 / 外链 / 标签）。 -->
+          <p>TODO：待补充真实项目列表（未确认前不虚构项目名称与成果）。</p>
         </section>
       </article>
 
       <article id="contact-room">
         <header>
-          <h2>Let's Build Something Extraordinary: Contact ITom</h2>
+          <h2>联系沈怡凝（Yona）</h2>
         </header>
         <section>
-          <h3>Freelance, Collaboration, and Career Opportunities</h3>
+          <h3>联系方式</h3>
           <p>
-            Are you looking looking to hire a passionate React developer, or perhaps seeking a specialist capable of bringing a 3D WebGL vision to life? 
-            Tomasz "ITom" Szmajda is always open to discussing new freelance projects, remote collaborations, contract work, and full-time opportunities with innovative companies. 
-            I pride myself on excellent communication, meeting strict deadlines, and delivering code that is not only functional but architecturally elegant. 
-            If your goal is to build a high-performance web application, an award-winning marketing site, or a creative digital campaign, I would love to hear from you.
+            如需沟通合作、交流或了解作品，欢迎通过邮件联系：
+            <a href="mailto:qwykoshen@gmail.com">qwykoshen@gmail.com</a>。
           </p>
+          <!-- TODO(主页链接): 待补充可公开的个人主页 / 社交链接（如 GitHub、小红书、B站等）。 -->
         </section>
-        
-        <aside>
-          <h3>Connect with Tomasz Szmajda</h3>
-          <p>
-            Ready to start a conversation? You can find detailed contact forms and direct links hidden within the interactive 3D portfolio's Contact Room, or you can reach out through my professional networks right now. 
-            I actively share insights, project updates, and tech discussions on my <a href="https://www.linkedin.com/in/tomasz-szmajda-259337305/" target="_blank" rel="noopener noreferrer">LinkedIn profile</a>. 
-            For a more visual look at my work and my daily life as a creative developer, feel free to follow my journey on <a href="https://www.instagram.com/itom.dev/" target="_blank" rel="noopener noreferrer">Instagram (@itom.dev)</a>. 
-            Let us collaborate and push the boundaries of modern web development together!
-          </p>
-        </aside>
       </article>
     </main>
   </div>
 
   <!-- Noscript strict fallback -->
   <noscript>
-    Plese enable JavaScript to experience the interactive 3D portfolio of Tomasz Szmajda (ITom Dev).
+    请启用 JavaScript 以浏览沈怡凝（Yona）的交互式 3D 作品集。
   </noscript>
 
   <div id="root"></div>

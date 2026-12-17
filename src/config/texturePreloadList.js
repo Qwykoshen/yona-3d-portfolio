@@ -123,39 +123,20 @@ export const UI_TEXTURES = [
 // ROOM TEXTURES - Preloaded for instant room entry
 // ============================================
 
-// Gallery Room textures (loaded via useTexture / drei)
-// These are organized to handle conditional painted vs standard versions
+import { GALLERY_PROJECTS } from '../components/canvas/rooms/Gallery/galleryProjects';
+
+// Shared scenery is unchanged; preload only artwork referenced by the manifest.
 export const GALLERY_TEXTURES_BASE = [
+    ...new Set(GALLERY_PROJECTS.flatMap(p => [p.front, p.screenshot, ...p.techStack.map(t => t.icon)]).filter(Boolean)),
     '/textures/gallery/floor.webp',
     '/textures/gallery/railing.webp',
     '/textures/gallery/domki.webp',
     '/textures/gallery/miastotlo.webp',
     '/textures/gallery/bird_gray.webp',
     '/textures/gallery/klamerka.webp',
-    '/textures/gallery/openliveproject.webp',
 ];
 
-export const GALLERY_TEXTURES_VERSIONED = [
-    // Project cards
-    'monetuneprzod',
-    'timberkittyprzod',
-    'youngmultiprzod',
-    'bioprzod',
-    // Card back
-    'tylkartki',
-    'przyciskdotylukartki',
-    // Tech stack logos
-    'csslogo',
-    'elementorlogo',
-    'firebaselogo',
-    'htmllogo',
-    'jslogo',
-    'netlifylogo',
-    'phplogo',
-    'reactlogo',
-    'tailwindlogo',
-    'wordpresslogo',
-];
+export const GALLERY_TEXTURES_VERSIONED = ['przyciskdotylukartki'];
 
 export const GALLERY_TEXTURES = [
     ...GALLERY_TEXTURES_BASE,
@@ -181,20 +162,9 @@ export const CONTACT_TEXTURES = [
 export const ABOUT_TEXTURES = [
     // Avatar
     '/textures/about/awatarnachmurce.webp',
-    // Awards
-    '/textures/about/SOTY.webp',
-    '/textures/about/SOTY_painted.webp',
-    '/textures/about/SOTD.webp',
-    '/textures/about/SOTD_painted.webp',
-    '/textures/about/SOTM.webp',
-    '/textures/about/SOTM_painted.webp',
+    // Experience cards button (paper card face reuses /textures/paper-texture.webp)
     '/textures/about/button.webp',
     '/textures/about/button_painted.webp',
-    // Award images (for overlay)
-    '/textures/about/SOTDAYYOUNGMULTICSSWINNER.webp',
-    '/textures/about/SOTDAYYOUNGMULTIGSAP.webp',
-    '/textures/about/SOTDAYYOUNGMULTIORPETRON.webp',
-    '/textures/about/SOTDAYYOUNGMULTIDESIGNNOMINESS.webp',
     // Journey islands
     '/textures/about/uowyspa.webp',
     '/textures/about/freelancewyspa.webp',
@@ -265,15 +235,7 @@ export const STUDIO_TEXTURES = [
     '/textures/studio/phone_back_painted.webp',
     '/textures/studio/phone_side.webp',
     '/textures/studio/phone_side_painted.webp',
-    // Custom content front textures
-    '/textures/studio/monitorfront_postnafbdoublewinner.webp',
-    '/textures/studio/monitorfront_postnafbdoublewinner_painted.webp',
-    '/textures/studio/phonefront_followmeontiktok.webp',
-    '/textures/studio/phonefront_followmeontiktok_painted.webp',
-    '/textures/studio/tvfront_filmikedytowaniezdjec.webp',
-    '/textures/studio/tvfront_filmikedytowaniezdjec_painted.webp',
-    '/textures/studio/tvfront_filmikprojektdlamultiego.webp',
-    '/textures/studio/tvfront_filmikprojektdlamultiego_painted.webp',
+    // 注：原作者内容缩略图已移除；占位内容复用上面的中性设备屏幕贴图（tv_front / monitor_front / phone_front）
 ];
 
 // ============================================

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { useScene } from '../../context/SceneContext';
 import gsap from 'gsap';
 import { TextPlugin } from 'gsap/TextPlugin';
@@ -65,13 +66,82 @@ const GlobalOverlay = () => {
     const content = overlayContent || cachedContent || dummyGridContent;
 
     // Propagate animateOpen state to control CSS transitions
-    return <ContentCard content={content} isOpen={animateOpen} onClose={closeOverlay} isMobile={isMobile} />;
+    return <ContentCard content={content} isOpen={animateOpen} studioActive={Boolean(overlayContent?.isStudioVideo)} onClose={closeOverlay} isMobile={isMobile} />;
 };
 
-const ContentCard = ({ content, isOpen, onClose, isMobile }) => {
+// A Studio device owns one playback session, independently of the card's exit animation.
+const StudioVideo = ({ content, active }) => {
+    const [phase, setPhase] = useState('preview');
+    const player = useRef(null);
+    const attachPlayer = useCallback((node) => {
+        const previous = player.current;
+        player.current = node;
+        if (previous && previous !== node) {
+            previous.pause();
+            previous.removeAttribute('src');
+            previous.load();
+        }
+    }, []);
+
+    const start = () => {
+        if (!active) return;
+        // Mount the native controls and call play within this user gesture (also on iOS).
+        flushSync(() => setPhase('playing'));
+        const video = player.current;
+        if (!video) return;
+        video.src = content.videoFile;
+        video.play().catch((error) => {
+            // A quick native pause, item change or close can interrupt pending playback.
+            if (video === player.current && error.name !== 'AbortError') setPhase('error');
+        });
+    };
+
+    const [aspect, setAspect] = useState(content.device === 'phone' ? 9 / 16 : 16 / 9);
+    const useMediaSize = ({ currentTarget: media }) => {
+        const w = media.naturalWidth || media.videoWidth;
+        const h = media.naturalHeight || media.videoHeight;
+        if (w && h) setAspect(w / h);
+    };
+    const frame = {
+        aspectRatio: String(aspect), width: `min(100%, ${42 * aspect}vh)`,
+        height: 'auto', padding: 0, flexShrink: 0, marginInline: 'auto',
+    };
+    const contain = { width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center' };
+    return (
+        <div className="studio-media-container" style={frame}>
+            {phase === 'playing' ? (
+                <video ref={attachPlayer} controls playsInline preload="none" style={contain}
+                    onLoadedMetadata={useMediaSize} aria-label={content.title || 'Video'}
+                    onError={(event) => { if (event.currentTarget === player.current) setPhase('error'); }} />
+            ) : (
+                <button type="button" className="studio-media-poster" disabled={!active} onClick={start}
+                    style={{ width: '100%', height: '100%', aspectRatio: 'inherit', padding: 0 }}
+                    aria-label={`${phase === 'error' ? 'Retry' : 'Play'}: ${content.title || 'video'}`}>
+                    {phase === 'error' ? <span role="status">Video could not be played. Retry ↻</span> : (
+                        <>
+                            {content.poster && <img src={content.poster} alt="" decoding="async" onLoad={useMediaSize} style={contain} />}
+                            <span className="studio-play-badge" aria-hidden="true">▶</span>
+                        </>
+                    )}
+                </button>
+            )}
+        </div>
+    );
+};
+
+const ContentCard = ({ content, isOpen, studioActive, onClose, isMobile }) => {
     if (!content) return null;
 
     const label = content.platformConfig?.label || 'Content';
+
+    // Poster-first video playback: the player is only mounted after the user
+    // explicitly presses play, so no video is ever preloaded/auto-fetched.
+    // The playing state is keyed by content so it resets when switching items.
+    const [playingKey, setPlayingKey] = useState(null);
+    const contentKey = content?.id || content?.title || null;
+    const posterSrc = content?.poster || content?.frontTexture || null;
+    const hasVideo = Boolean(content?.videoFile || content?.videoUrl);
+    const showPlayer = hasVideo && playingKey === contentKey;
 
     // GSAP TextPlugin typing effect for description
     const descriptionRef = useRef(null);
@@ -237,7 +307,7 @@ const ContentCard = ({ content, isOpen, onClose, isMobile }) => {
     });
 
     // --- KONFIGURACJA MASKI (SPOTLIGHT - CZARNA DZIURA) ---
-    const maskStyle = (content.layout === 'certificate_grid') ? {
+    const maskStyle = (content.layout === 'certificate_grid' || content.layout === 'detail') ? {
         maskImage: 'none',
         WebkitMaskImage: 'none'
     } : isMobile ? {
@@ -254,6 +324,7 @@ const ContentCard = ({ content, isOpen, onClose, isMobile }) => {
     return (
         <div
             className="global-overlay-wrapper"
+            inert={content.isStudioVideo && !studioActive ? true : undefined}
             style={{
                 position: 'fixed',
                 top: 0,
@@ -317,6 +388,16 @@ const ContentCard = ({ content, isOpen, onClose, isMobile }) => {
                             width: isMobile ? '95vw' : 'clamp(300px, 90vw, 1200px)',
                             height: 'clamp(500px, 85vh, 900px)',
                             maxHeight: '85vh',
+                            left: '50%',
+                            top: '50%',
+                            right: 'auto',
+                            bottom: 'auto',
+                            transform: isOpen ? 'translate(-50%, -50%)' : 'translate(-50%, 100%)',
+                        } : content.layout === 'detail' ? {
+                            // About node detail: centered, readable width, tall but bounded
+                            width: isMobile ? '92vw' : 'clamp(300px, 80vw, 860px)',
+                            height: isMobile ? '72vh' : 'clamp(420px, 82vh, 820px)',
+                            maxHeight: '82vh',
                             left: '50%',
                             top: '50%',
                             right: 'auto',
@@ -494,6 +575,80 @@ const ContentCard = ({ content, isOpen, onClose, isMobile }) => {
                                 </div>
                             )}
                         </div>
+                    ) : content.layout === 'detail' ? (
+                        /* === LAYOUT: DETAIL (About nodes — full copy) === */
+                        <div
+                            className="awards-scroll-container"
+                            style={{
+                                position: 'relative',
+                                flex: 1,
+                                minHeight: 0,
+                                overflowY: 'auto',
+                                overflowX: 'hidden',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '1.4rem',
+                                padding: isMobile ? '0.25rem 0.25rem 1.5rem 0.25rem' : '0.25rem 1rem 1.75rem 0.25rem',
+                                ...getStaggerStyle(200)
+                            }}
+                        >
+                            {content.sections?.map((section, i) => (
+                                <section
+                                    key={i}
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: '0.5rem',
+                                        paddingBottom: '1rem',
+                                        borderBottom: i < content.sections.length - 1 ? '1px dashed #ddd' : 'none'
+                                    }}
+                                >
+                                    {section.heading && (
+                                        <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, fontFamily: "'Rubik Scribble', cursive" }}>
+                                            {section.heading}
+                                        </h3>
+                                    )}
+                                    {section.subheading && (
+                                        <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#444', fontFamily: "'Cabin Sketch', cursive" }}>
+                                            {section.subheading}
+                                        </span>
+                                    )}
+                                    {section.meta && section.meta.length > 0 && (
+                                        <span style={{ fontSize: '0.85rem', color: '#777', fontFamily: "'Cabin Sketch', cursive" }}>
+                                            {section.meta.join(' · ')}
+                                        </span>
+                                    )}
+                                    {section.paragraphs?.map((p, j) => (
+                                        <p key={j} style={{ margin: 0, lineHeight: 1.7, color: '#333', fontSize: '0.95rem' }}>
+                                            {p}
+                                        </p>
+                                    ))}
+                                    {section.stats && section.stats.length > 0 && (
+                                        <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.2rem', color: '#333', fontSize: '0.92rem', lineHeight: 1.7 }}>
+                                            {section.stats.map((s, k) => (<li key={k}>{s}</li>))}
+                                        </ul>
+                                    )}
+                                    {section.tools && section.tools.length > 0 && (
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.25rem' }}>
+                                            {section.tools.map((t, k) => (
+                                                <span
+                                                    key={k}
+                                                    style={{
+                                                        fontSize: '0.8rem',
+                                                        padding: '0.15rem 0.55rem',
+                                                        border: '1.5px solid #1a1a1a',
+                                                        borderRadius: '2px 255px 3px 255px / 255px 5px 225px 3px',
+                                                        fontFamily: "'Cabin Sketch', cursive"
+                                                    }}
+                                                >
+                                                    {t}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </section>
+                            ))}
+                        </div>
                     ) : (
                         /* === LAYOUT: DEFAULT (The Studio Style) === */
                         <>
@@ -526,21 +681,70 @@ const ContentCard = ({ content, isOpen, onClose, isMobile }) => {
                                 {content.description}
                             </p>
 
-                            {/* Action Button */}
-                            <div style={{
-                                marginTop: 'auto',
-                                paddingTop: '1rem',
-                                ...getStaggerStyle(400)
-                            }}>
-                                <a
-                                    href={content.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="studio-action-button"
-                                >
-                                    Open Link ↗
-                                </a>
-                            </div>
+                            {/* === OPTIONAL VIDEO (poster-first, loads only on click) === */}
+                            {!hasVideo && content.poster && (
+                                <div className="studio-media-container">
+                                    <img src={content.poster} alt="Video cover — video not yet available"
+                                        style={{ width: '100%', height: 'auto', display: 'block' }}
+                                        loading="lazy" decoding="async" />
+                                </div>
+                            )}
+                            {content.isStudioVideo ? (
+                                <StudioVideo key={`${content.id}:${studioActive}`} content={content} active={studioActive} />
+                            ) : hasVideo && (
+                                <div className="studio-media-container">
+                                    {showPlayer ? (
+                                        content.videoFile ? (
+                                            <video
+                                                src={content.videoFile}
+                                                poster={posterSrc || undefined}
+                                                controls
+                                                autoPlay
+                                                playsInline
+                                            />
+                                        ) : (
+                                            <iframe
+                                                src={content.videoUrl}
+                                                title={content.title || 'Video player'}
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                allowFullScreen
+                                            />
+                                        )
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            className="studio-media-poster"
+                                            onClick={() => setPlayingKey(contentKey)}
+                                            aria-label={`Play: ${content.title || 'video'}`}
+                                        >
+                                            {posterSrc ? (
+                                                <img src={posterSrc} alt="" loading="lazy" decoding="async" />
+                                            ) : (
+                                                <span className="thumbnail-placeholder">▶</span>
+                                            )}
+                                            <span className="studio-play-badge" aria-hidden="true">▶</span>
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Action Button（占位项无 url 时不显示） */}
+                            {content.url && (
+                                <div style={{
+                                    marginTop: 'auto',
+                                    paddingTop: '1rem',
+                                    ...getStaggerStyle(400)
+                                }}>
+                                    <a
+                                        href={content.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="studio-action-button"
+                                    >
+                                        Open Link ↗
+                                    </a>
+                                </div>
+                            )}
                         </>
                     )}
                 </div>

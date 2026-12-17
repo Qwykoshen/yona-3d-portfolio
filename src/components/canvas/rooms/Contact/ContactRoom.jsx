@@ -1,9 +1,10 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Text, PositionalAudio } from '@react-three/drei';
+import { Html, PositionalAudio } from '@react-three/drei';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import MessagePaper from './MessagePaper';
+import ContactSlips from './ContactSlips';
+import { contactMethods } from './contactMethods';
 import SocialBarrel from './SocialBarrel';
 import { useScene } from '../../../../context/SceneContext';
 import GalleryClouds from '../Gallery/GalleryClouds';
@@ -19,6 +20,16 @@ import { useTexture } from '@react-three/drei';
 import { usePaintMaterial } from '../Gallery/usePaintMaterial';
 
 const WAVE_LAYERS = 4;
+
+// Keep the original five barrel positions and tilts, including their touch layout.
+const barrels = [
+    { id: 'email', wide: [-3, 0.5, -10], narrow: [-1.2, 0.5, -10], tilt: 0.2 },
+    { id: 'github', wide: [-5, -0.3, -8], narrow: [-1.5, -0.3, -7], tilt: 0.3 },
+    { id: 'phone', wide: [3, 0.5, -10], narrow: [1.2, 0.5, -10], tilt: -0.2 },
+    { id: 'wechat', wide: [5, -0.3, -8], narrow: [1.5, -0.3, -7], tilt: -0.3 },
+    { id: 'resume', wide: [0, -0.7, -7], narrow: [0, -0.7, -6], tilt: 0 },
+];
+const viewportCenter = (_, __, size) => [size.width / 2, size.height / 2];
 
 // ============================================
 // ⚙️ AUDIO SETTINGS - TWEAK HERE
@@ -93,7 +104,10 @@ const PHASE = {
 
 const ContactRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
     const { camera } = useThree();
-    const { isTeleporting } = useScene();
+    const { currentRoom, exitRequested, isTeleporting, teleportPhase } = useScene();
+    const active = showRoom && currentRoom === 'contact' && !isWarmup && !isExiting && !exitRequested && !isTeleporting && !teleportPhase;
+    const actions = useRef({});
+    const paperPortal = useRef(document.body);
     const { showTutorial, unlockAchievement, hidePopup } = useAchievements();
     const { globalVolume, isMuted } = useAudio();
     const effectiveVolume = isMuted ? 0 : AUDIO_SETTINGS.volume * globalVolume;
@@ -247,45 +261,6 @@ const ContactRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
         }
     }, [hasSignaledReady.current, showRoom, camera]);
 
-    const handleMailSelect = () => {
-        // Awaryjne przekierowanie mailto:
-        window.location.href = 'mailto:tomszma12@gmail.com';
-
-        /* 
-        setShowSelection(false);
-
-        // Trigger the look down sequence
-        hasAnimatedDown.current = true;
-        hasExitTriggered.current = false;
-
-        // Capture landing rotation (usually 0,0,0)
-        targetRotX.current = camera.rotation.x;
-        targetRotY.current = camera.rotation.y;
-        targetRotZ.current = camera.rotation.z;
-
-        // Start sequence directly
-        setCurrentPhase(PHASE.LOOKING_DOWN);
-
-        // 1. SET X (Looking down)
-        targetRotX.current = CAMERA_SETTINGS.lookDownAngle;
-
-        // 2. SET Y (Turning)
-        if (CAMERA_SETTINGS.forceCenterY !== null) {
-            targetRotY.current = CAMERA_SETTINGS.forceCenterY;
-        }
-
-        // 3. SET Z (Tilt)
-        if (CAMERA_SETTINGS.forceStraightZ !== null) {
-            targetRotZ.current = CAMERA_SETTINGS.forceStraightZ;
-        }
-
-        // Phase transition
-        setTimeout(() => {
-            setCurrentPhase(PHASE.WRITING);
-        }, 1500);
-        */
-    };
-
     // Frame Loop
     useFrame((state, delta) => {
         // Update room origin for paint shader
@@ -296,7 +271,6 @@ const ContactRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
             if (frameCount.current >= FRAMES_TO_WAIT) {
                 hasSignaledReady.current = true;
                 onReady?.();
-                if (!isWarmup) setTimeout(() => showTutorial('contact_submit'), 2000);
             }
         }
 
@@ -398,56 +372,17 @@ const ContactRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
             </group>
 
             {/* 🛢️ SOCIAL BARRELS (Floating in water) */}
-            {/* LINKEDIN */}
-            <SocialBarrel
-                position={isMobile ? [-1.2, 0.5, -10] : [-3, 0.5, -10]}
-                rotation={[0, 0.2, 0]}
-                texturePath="/textures/contact/beczka.webp"
-                label="LINKEDIN"
-                onClick={() => window.open('https://www.linkedin.com/in/tomasz-szmajda-259337305/', '_blank')}
-                paintOnBeforeCompile={onBeforeCompile}
-                paintUniforms={uniformsData}
-            />
-            {/* GITHUB */}
-            <SocialBarrel
-                position={isMobile ? [-1.5, -0.3, -7] : [-5, -0.3, -8]}
-                rotation={[0, 0.3, 0]}
-                texturePath="/textures/contact/beczka.webp"
-                label="GITHUB"
-                onClick={() => window.open('https://github.com/ITomPoland', '_blank')}
-                paintOnBeforeCompile={onBeforeCompile}
-                paintUniforms={uniformsData}
-            />
-            {/* FACEBOOK */}
-            <SocialBarrel
-                position={isMobile ? [1.2, 0.5, -10] : [3, 0.5, -10]}
-                rotation={[0, -0.2, 0]}
-                texturePath="/textures/contact/beczka.webp"
-                label="FACEBOOK"
-                onClick={() => window.open('https://www.facebook.com/people/ITom/61586563487664/', '_blank')}
-                paintOnBeforeCompile={onBeforeCompile}
-                paintUniforms={uniformsData}
-            />
-            {/* INSTAGRAM */}
-            <SocialBarrel
-                position={isMobile ? [1.5, -0.3, -7] : [5, -0.3, -8]}
-                rotation={[0, -0.3, 0]}
-                texturePath="/textures/contact/beczka.webp"
-                label="INSTAGRAM"
-                onClick={() => window.open('https://www.instagram.com/itom.dev/', '_blank')}
-                paintOnBeforeCompile={onBeforeCompile}
-                paintUniforms={uniformsData}
-            />
-            {/* MAIL (Triggers animation) */}
-            <SocialBarrel
-                position={isMobile ? [0, -0.7, -6] : [0, -0.7, -7]}
-                rotation={[0, 0, 0]}
-                texturePath="/textures/contact/beczka.webp"
-                label="MESSAGE"
-                onClick={handleMailSelect}
-                paintOnBeforeCompile={onBeforeCompile}
-                paintUniforms={uniformsData}
-            />
+            {barrels.map(({ id, wide, narrow, tilt }) => (
+                <SocialBarrel key={id}
+                    position={isMobile ? narrow : wide}
+                    rotation={[0, tilt, 0]}
+                    texturePath="/textures/contact/beczka.webp"
+                    label={contactMethods.find(method => method.id === id).label}
+                    onClick={() => { if (active) actions.current[id]?.click(); }}
+                    paintOnBeforeCompile={onBeforeCompile}
+                    paintUniforms={uniformsData}
+                />
+            ))}
 
 
             {/* 🏖️ DOCK / MOLO */}
@@ -497,19 +432,12 @@ const ContactRoom = ({ showRoom, onReady, isExiting, isWarmup }) => {
                 />
             </mesh>
 
-            {/* 📜 INTERACTIVE MESSAGE PAPER */}
-            {/* Only show when not selecting or when diving in? 
-                Actually we want it there but enabled only after selection
-            */}
-            <group visible={!showSelection}>
-                <MessagePaper
-                    position={[0, 0.07, 2]}
-                    onSend={(data) => {
-                        // console.log('📬 Contact form submitted:', data);
-                        unlockAchievement('contact_submit');
-                    }}
-                />
-            </group>
+            {active && showSelection && (
+                <Html portal={paperPortal} fullscreen calculatePosition={viewportCenter}
+                    position={[0, 0, -8]} style={{ pointerEvents: 'none' }} zIndexRange={[12, 12]}>
+                    <ContactSlips actions={actions} onChoose={() => unlockAchievement('contact_choose')} />
+                </Html>
+            )}
 
 
         </group>

@@ -1,5 +1,6 @@
 import { useScene } from '../../context/SceneContext';
-import { useGalleryProjects, useStudioContent, useAwards } from '../../hooks/useSanityData';
+import { useGalleryProjects, useStudioContent } from '../../hooks/useSanityData';
+import { ABOUT_CONTENT } from '../canvas/rooms/About/aboutContent';
 import '../../styles/ScreenReaderOverlay.scss';
 
 /**
@@ -15,7 +16,6 @@ const ScreenReaderOverlay = () => {
     // Pobieranie danych do wygenerowania niewidocznego HTML-a dla SEO / robotów
     const projects = useGalleryProjects();
     const studio = useStudioContent();
-    const awards = useAwards();
 
     return (
         <div className="sr-overlay" role="complementary" aria-label="Accessible navigation for 3D portfolio">
@@ -26,11 +26,11 @@ const ScreenReaderOverlay = () => {
 
             {/* Main accessible navigation */}
             <nav id="sr-main-nav" className="sr-only" aria-label="Portfolio rooms">
-                <h1>ITom — Creative Developer Portfolio</h1>
+                <h1>Yona — 作品集</h1>
                 <h2>Portfolio Navigation</h2>
 
                 {!hasEntered && (
-                    <p>Welcome to ITom's interactive 3D portfolio. Click or press Enter on the doors to enter.</p>
+                    <p>Welcome to the interactive 3D portfolio. Click or press Enter on the doors to enter.</p>
                 )}
 
                 {hasEntered && !isInRoom && (
@@ -77,24 +77,18 @@ const ScreenReaderOverlay = () => {
                         {currentRoom === 'about' && (
                             <div aria-label="About room content">
                                 <h3>About Me</h3>
-                                <p>This room contains my personal story, awards, journey milestones, and technology skills displayed as interactive balloons.</p>
-                                
-                                {awards && (
-                                    <section>
-                                        <h4>My Awards</h4>
-                                        <ul>
-                                            {awards.sotd && awards.sotd.items && awards.sotd.items.map((a, i) => (
-                                                <li key={i}>{a.label} - {a.date} {a.url && <a href={a.url}>View</a>}</li>
-                                            ))}
-                                            {awards.sotm && awards.sotm.items && awards.sotm.items.map((a, i) => (
-                                                <li key={i}>{a.label} - {a.date} {a.url && <a href={a.url}>View</a>}</li>
-                                            ))}
-                                            {awards.other && awards.other.items && awards.other.items.map((a, i) => (
-                                                <li key={i}>{a.label} - {a.date} {a.url && <a href={a.url}>View</a>}</li>
-                                            ))}
-                                        </ul>
-                                    </section>
-                                )}
+                                <p>This room presents my personal introduction, education, skills, and work experience as interactive 3D milestones. Click a milestone to read the full details.</p>
+
+                                <section>
+                                    <h4>Work Experience</h4>
+                                    <ul>
+                                        {ABOUT_CONTENT.experience.sections.map((s, i) => (
+                                            <li key={i}>
+                                                {s.heading} — {s.subheading}{s.meta && s.meta.length > 0 ? ` (${s.meta.join(' · ')})` : ''}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
                             </div>
                         )}
                         {currentRoom === 'gallery' && (
@@ -117,8 +111,8 @@ const ScreenReaderOverlay = () => {
                         )}
                         {currentRoom === 'contact' && (
                             <div aria-label="Contact room content">
-                                <h3>Contact Me</h3>
-                                <p>Find my social media links displayed as floating barrels. Click to visit my profiles on LinkedIn, GitHub, and other platforms.</p>
+                                <h3>LET'S CONNECT</h3>
+                                <p>Choose a floating barrel or use the contact links to email, copy my WeChat ID, call, visit GitHub, or open and download my resume.</p>
                             </div>
                         )}
                         {currentRoom === 'studio' && (

@@ -47,11 +47,12 @@ const EntranceDoors = ({
     const [isMobile, setIsMobile] = useState(false);
 
     useEffect(() => {
-        setIsMobile(isTouchDevice() || window.innerWidth < 1000);
+        setIsMobile(isTouchDevice() || window.innerWidth < 700);
     }, []);
 
-    // Dla hooków tekstur musimy obliczyć to raz na starcie
-    const isMobileDevice = typeof window !== 'undefined' && (isTouchDevice() || window.innerWidth < 1000);
+    // Dla hooków tekstur musimy obliczyć to raz na starcie.
+    // 仅真正的触屏/极窄屏关闭彩色层；桌面窄窗口或浏览器缩放不再被误判（否则悬停无彩色）。
+    const isMobileDevice = typeof window !== 'undefined' && (isTouchDevice() || window.innerWidth < 700);
     const dummyTex = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
     const frameTexture = useTexture('/textures/doors/frame_sketch.webp');

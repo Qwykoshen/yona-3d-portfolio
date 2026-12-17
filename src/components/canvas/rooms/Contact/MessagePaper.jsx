@@ -153,9 +153,11 @@ const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || '';
 // Only these domains are allowed to submit the form.
 // Anyone cloning the repo and running on localhost will be silently blocked.
 const ALLOWED_ORIGINS = [
-    'itomdev.com',
-    'www.itomdev.com',
-    'portfolio-itom.pages.dev',
+    // 占位：替换为你自己的域名（部署后填写正式域名）
+    'your-domain.com',
+    // 本地开发
+    'localhost',
+    '127.0.0.1',
 ];
 
 // ═══════════════════════════════════════════════════════════════════════

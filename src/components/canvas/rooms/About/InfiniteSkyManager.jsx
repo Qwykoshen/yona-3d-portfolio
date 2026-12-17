@@ -7,7 +7,10 @@ import SkyChunk, { CHUNK_LENGTH, ROOM_Z } from './SkyChunk';
 import { useScene } from '../../../../context/SceneContext';
 import '../../shaders/RevealBasicMaterial'; // Registers brush-stroke reveal for BasicMaterial
 import { isTouchDevice } from '../../../../utils/deviceDetect';
-import { useAwards } from '../../../../hooks/useSanityData';
+import { ABOUT_CONTENT, EXPERIENCE_CARDS } from './aboutContent';
+
+// Wrap About node copy in the shape GlobalOverlay expects (label = eyebrow)
+const toOverlayContent = (c) => ({ ...c, platformConfig: { label: c.eyebrow } });
 
 // Reusable Vector3 to avoid allocations in event handlers
 const _tempVec3 = new THREE.Vector3();
@@ -258,6 +261,7 @@ const InfiniteSkyManager = ({ scrollProgressRef }) => {
  * Elements spread apart as they approach camera
  */
 const IntroMilestone = ({ z, scrollProgressRef }) => {
+    const { openOverlay } = useScene();
     // Load avatar texture
     const avatarTexture = useLoader(THREE.TextureLoader, '/textures/about/awatarnachmurce.webp');
     const { camera, viewport } = useThree();
@@ -341,7 +345,11 @@ const IntroMilestone = ({ z, scrollProgressRef }) => {
     });
 
     return (
-        <group ref={groupRef} position={[0, 0, z]}>
+        <group
+            ref={groupRef}
+            position={[0, 0, z]}
+            onClick={(e) => { e.stopPropagation(); openOverlay(toOverlayContent(ABOUT_CONTENT.intro)); }}
+        >
             {/* Main title - Name (spreads left) */}
             <Text
                 ref={titleRef}
@@ -352,7 +360,7 @@ const IntroMilestone = ({ z, scrollProgressRef }) => {
                 anchorY="middle"
                 font="/fonts/RubikScribble-Regular.ttf"
             >
-                TOMASZ SZMAJDA
+                YONA
             </Text>
 
             {/* Subtitle - Brand (spreads right) */}
@@ -365,7 +373,7 @@ const IntroMilestone = ({ z, scrollProgressRef }) => {
                 anchorY="middle"
                 font="/fonts/CabinSketch-Regular.ttf"
             >
-                (ITOM)
+                (AI · AIGC)
             </Text>
 
             {/* Avatar on cloud - floating + spreads up-left */}
@@ -390,7 +398,7 @@ const IntroMilestone = ({ z, scrollProgressRef }) => {
                 font="/fonts/CabinSketch-Regular.ttf"
                 fontStyle="italic"
             >
-                "Crafting digital experiences
+                "Where creativity happens,
             </Text>
 
             {/* Motto - Line 2 (spreads left) */}
@@ -404,70 +412,10 @@ const IntroMilestone = ({ z, scrollProgressRef }) => {
                 font="/fonts/CabinSketch-Regular.ttf"
                 fontStyle="italic"
             >
-                that push creative boundaries"
+                and ideas become real"
             </Text>
         </group>
     );
-};
-
-/**
- * MOCK DATA FOR AWARDS
- */
-const AWARDS_DATA = {
-    featured: {
-        id: 'award-featured',
-        layout: 'certificate_grid',
-        title: 'Featured Projects Collection',
-        items: [
-            { label: 'Featured - Awwwards', date: 'May 2025', image: '/textures/about/FEATURED.webp', url: 'https://awwwards.com' },
-            { label: 'Featured - CSS Design Awards', date: 'June 2025', image: '/textures/about/FEATURED.webp', url: 'https://cssdesignawards.com' },
-            { label: 'Featured - The FWA', date: 'July 2025', image: '/textures/about/FEATURED.webp', url: 'https://thefwa.com' },
-            { label: 'Featured - Behance', date: 'August 2025', image: '/textures/about/FEATURED.webp', url: 'https://behance.net' },
-        ],
-        platformConfig: {
-            label: 'HONOR',
-            color: '#1a1a1a',
-            icon: '⭐'
-        }
-    },
-    sotd: {
-        id: 'award-sotd',
-        layout: 'certificate_grid',
-        title: 'Site of the Day Awards',
-        items: [
-            { label: 'SOTD - GSAP', date: 'February 13, 2026', image: '/textures/about/SOTDAYYOUNGMULTIGSAP.webp', url: 'https://www.linkedin.com/posts/greensock_site-of-the-day-young-multi-this-immersive-activity-7427567524940017664-zU2n?utm_source=share&utm_medium=member_desktop&rcm=ACoAAE3TV6UBqXoaJXUN5-1s3ij6SQJwTRAcbCM' },
-            { label: 'SOTD - CSS Winner', date: 'January 24, 2026', image: '/textures/about/SOTDAYYOUNGMULTICSSWINNER.webp', url: 'https://www.csswinner.com/details/young-multi-official-experience/19045' },
-            { label: 'SOTD - Orpetron', date: 'January 29, 2026', image: '/textures/about/SOTDAYYOUNGMULTIORPETRON.webp', url: 'https://orpetron.com/sites/young-multi/' },
-            { label: 'SOTD - Design Nominess', date: 'February 17, 2026', image: '/textures/about/SOTDAYYOUNGMULTIDESIGNNOMINESS.webp', url: 'https://www.designnominees.com/sites/young-multi' }
-        ],
-        platformConfig: {
-            label: 'AWARD',
-            color: '#1a1a1a',
-            icon: '🏆'
-        }
-    },
-    sotm: {
-        id: 'award-sotm',
-        layout: 'certificate_grid',
-        title: 'Site of the Month Awards',
-        items: [],
-        platformConfig: {
-            label: 'AWARD',
-            color: '#1a1a1a',
-            icon: '📅'
-        }
-    },
-    other: {
-        id: 'award-other',
-        layout: 'certificate_grid',
-        title: 'Other Awards',
-        items: [],
-        platformConfig: {
-            label: 'PRESTIGE',
-            color: '#1a1a1a',
-            icon: '👑'
-        }
-    }
 };
 
 /**
@@ -475,10 +423,7 @@ const AWARDS_DATA = {
  * SOTY (center), SOTD, SOTM, Featured (behind)
  */
 const AwardsMilestone = ({ z, scrollProgressRef }) => {
-    // Pobieranie danych nagród z Sanity (z fallbackiem)
-    const sanityAwards = useAwards();
-    const awardsData = sanityAwards || AWARDS_DATA;
-
+    // Awards → Experience：沿用原有三张卡片的位置与动画，改为工作经历内容
     const { camera, viewport } = useThree();
     const isTouch = isTouchDevice();
     const { openOverlay } = useScene();
@@ -498,23 +443,19 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
     const sotyCardPaintedRef = useRef();
     const sotyHideDelayRef = useRef();
 
-    // Load textures
-    const sotyTexture = useLoader(THREE.TextureLoader, '/textures/about/SOTY.webp');
-    const sotdTexture = useLoader(THREE.TextureLoader, '/textures/about/SOTD.webp');
-    const sotmTexture = useLoader(THREE.TextureLoader, '/textures/about/SOTM.webp');
-    const sotyPaintedTexture = useLoader(THREE.TextureLoader, isTouch ? '/textures/about/SOTY.webp' : '/textures/about/SOTY_painted.webp');
-    const sotdPaintedTexture = useLoader(THREE.TextureLoader, isTouch ? '/textures/about/SOTD.webp' : '/textures/about/SOTD_painted.webp');
-    const sotmPaintedTexture = useLoader(THREE.TextureLoader, isTouch ? '/textures/about/SOTM.webp' : '/textures/about/SOTM_painted.webp');
+    // Load textures — cards now show a blank paper face (awards certificates removed)
+    const paperTexture = useLoader(THREE.TextureLoader, '/textures/paper-texture.webp');
+    const sotyTexture = paperTexture;
+    const sotdTexture = paperTexture;
+    const sotmTexture = paperTexture;
+    const sotyPaintedTexture = paperTexture;
+    const sotdPaintedTexture = paperTexture;
+    const sotmPaintedTexture = paperTexture;
     const buttonTexture = useLoader(THREE.TextureLoader, '/textures/about/button.webp');
     const buttonPaintedTexture = useLoader(THREE.TextureLoader, isTouch ? '/textures/about/button.webp' : '/textures/about/button_painted.webp');
 
     // Color space fix
-    sotyTexture.colorSpace = THREE.SRGBColorSpace;
-    sotdTexture.colorSpace = THREE.SRGBColorSpace;
-    sotmTexture.colorSpace = THREE.SRGBColorSpace;
-    sotyPaintedTexture.colorSpace = THREE.SRGBColorSpace;
-    sotdPaintedTexture.colorSpace = THREE.SRGBColorSpace;
-    sotmPaintedTexture.colorSpace = THREE.SRGBColorSpace;
+    paperTexture.colorSpace = THREE.SRGBColorSpace;
     buttonTexture.colorSpace = THREE.SRGBColorSpace;
     buttonPaintedTexture.colorSpace = THREE.SRGBColorSpace;
 
@@ -624,7 +565,7 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
                 anchorY="middle"
                 font="/fonts/RubikScribble-Regular.ttf"
             >
-                AWARDS
+                EXPERIENCE
             </Text>
 
             {/* === SOTD (behind SOTY, rendered second) === */}
@@ -655,7 +596,7 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
                 <AwardButton
                     onClick={(e) => {
                         e.stopPropagation();
-                        openOverlay(awardsData.sotd);
+                        openOverlay(toOverlayContent(ABOUT_CONTENT.experience));
                     }}
                     texture={buttonTexture}
                     paintedTexture={buttonPaintedTexture}
@@ -673,18 +614,7 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
                     anchorY="middle"
                     font="/fonts/CabinSketch-Bold.ttf"
                 >
-                    SOTD
-                </Text>
-                {/* AWARD COUNT */}
-                <Text
-                    position={[-0.05, 0, 0.01]}
-                    fontSize={0.8}
-                    color="#1a1a1a"
-                    anchorX="center"
-                    anchorY="middle"
-                    font="/fonts/CabinSketch-Bold.ttf"
-                >
-                    {awardsData.sotd.items.length}
+                    {EXPERIENCE_CARDS[0].label}
                 </Text>
             </group>
 
@@ -716,7 +646,7 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
                 <AwardButton
                     onClick={(e) => {
                         e.stopPropagation();
-                        openOverlay(awardsData.sotm);
+                        openOverlay(toOverlayContent(ABOUT_CONTENT.experience));
                     }}
                     texture={buttonTexture}
                     paintedTexture={buttonPaintedTexture}
@@ -734,18 +664,7 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
                     anchorY="middle"
                     font="/fonts/CabinSketch-Bold.ttf"
                 >
-                    SOTM
-                </Text>
-                {/* AWARD COUNT */}
-                <Text
-                    position={[-0.05, 0, 0.01]}
-                    fontSize={0.8}
-                    color="#1a1a1a"
-                    anchorX="center"
-                    anchorY="middle"
-                    font="/fonts/CabinSketch-Bold.ttf"
-                >
-                    {awardsData.sotm.items.length}
+                    {EXPERIENCE_CARDS[1].label}
                 </Text>
             </group>
 
@@ -776,7 +695,7 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
                 <AwardButton
                     onClick={(e) => {
                         e.stopPropagation();
-                        openOverlay(awardsData.other);
+                        openOverlay(toOverlayContent(ABOUT_CONTENT.experience));
                     }}
                     texture={buttonTexture}
                     paintedTexture={buttonPaintedTexture}
@@ -794,18 +713,7 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
                     anchorY="middle"
                     font="/fonts/CabinSketch-Bold.ttf"
                 >
-                    OTHER
-                </Text>
-                {/* AWARD COUNT */}
-                <Text
-                    position={[-0.05, 0, 0.01]}
-                    fontSize={0.8}
-                    color="#1a1a1a"
-                    anchorX="center"
-                    anchorY="middle"
-                    font="/fonts/CabinSketch-Bold.ttf"
-                >
-                    {awardsData.other.items.length}
+                    {EXPERIENCE_CARDS[2].label}
                 </Text>
             </group>
         </group>
@@ -817,6 +725,7 @@ const AwardsMilestone = ({ z, scrollProgressRef }) => {
  * UO Island (left) and Freelance Island (right) floating in clouds
  */
 const JourneyMilestone = ({ z, scrollProgressRef }) => {
+    const { openOverlay } = useScene();
     const { camera, viewport } = useThree();
     const isTouch = isTouchDevice();
     const groupRef = useRef();
@@ -893,7 +802,11 @@ const JourneyMilestone = ({ z, scrollProgressRef }) => {
     });
 
     return (
-        <group ref={groupRef} position={[0, 0, z]}>
+        <group
+            ref={groupRef}
+            position={[0, 0, z]}
+            onClick={(e) => { e.stopPropagation(); openOverlay(toOverlayContent(ABOUT_CONTENT.journey)); }}
+        >
             {/* Title */}
             <Text
                 position={[0, 5, 0.3]}
@@ -903,7 +816,7 @@ const JourneyMilestone = ({ z, scrollProgressRef }) => {
                 anchorY="middle"
                 font="/fonts/RubikScribble-Regular.ttf"
             >
-                JOURNEY
+                EDUCATION
             </Text>
 
             {/* Subtitle */}
@@ -915,7 +828,7 @@ const JourneyMilestone = ({ z, scrollProgressRef }) => {
                 anchorY="middle"
                 font="/fonts/CabinSketch-Regular.ttf"
             >
-                My path so far...
+                Network Engineering · 2022-2026
             </Text>
 
             {/* === UO ISLAND (Left) === */}
@@ -937,7 +850,7 @@ const JourneyMilestone = ({ z, scrollProgressRef }) => {
                     anchorY="middle"
                     font="/fonts/CabinSketch-Bold.ttf"
                 >
-                    2025-NOW
+                    2022-2026
                 </Text>
             </group>
 
@@ -960,7 +873,7 @@ const JourneyMilestone = ({ z, scrollProgressRef }) => {
                     anchorY="middle"
                     font="/fonts/CabinSketch-Bold.ttf"
                 >
-                    2023-NOW
+                    2022-2026
                 </Text>
             </group>
         </group>
@@ -976,9 +889,9 @@ const JourneyMilestone = ({ z, scrollProgressRef }) => {
 // === EDYTUJ WYSOKOŚĆ TUTAJ (zmień wartość 'y' dla każdego balona) ===
 const BALLOON_CONFIG = [
     // Large balloons (main skills) - front and center
-    { texture: '/textures/about/reactduzybalon.webp', paintedTexture: '/textures/about/reactduzybalon_painted.webp', label: 'React', size: 'large', x: -2.5, y: 2, z: 0.3, phase: 0 },
-    { texture: '/textures/about/threejsduzybalon.webp', paintedTexture: '/textures/about/threejsduzybalon_painted.webp', label: 'Three.js', size: 'large', x: 2.5, y: 2.5, z: 0.2, phase: 1.5 },
-    { texture: '/textures/about/GSAPduzybalon.webp', paintedTexture: '/textures/about/GSAPduzybalon_painted.webp', label: 'GSAP', size: 'large', x: 0, y: 3, z: 0.5, phase: 3 },
+    { texture: '/textures/about/reactduzybalon.webp', paintedTexture: '/textures/about/reactduzybalon_painted.webp', label: 'AIGC Visual', size: 'large', x: -2.5, y: 2, z: 0.3, phase: 0 },
+    { texture: '/textures/about/threejsduzybalon.webp', paintedTexture: '/textures/about/threejsduzybalon_painted.webp', label: 'AI Apps', size: 'large', x: 2.5, y: 2.5, z: 0.2, phase: 1.5 },
+    { texture: '/textures/about/GSAPduzybalon.webp', paintedTexture: '/textures/about/GSAPduzybalon_painted.webp', label: 'Web Dev', size: 'large', x: 0, y: 3, z: 0.5, phase: 3 },
 
     // Medium balloons - scattered around
     { texture: '/textures/about/JSSREDNIBALON.webp', paintedTexture: '/textures/about/JSSREDNIBALON_painted.webp', label: 'JavaScript', size: 'medium', x: -4, y: 1, z: -0.3, phase: 0.8 },
@@ -1332,6 +1245,7 @@ const SkillBalloon = ({ config, revealFactorRef, spreadFactorRef, timeRef }) => 
 };
 
 const SkillsMilestone = ({ z, scrollProgressRef }) => {
+    const { openOverlay } = useScene();
     const { camera, viewport } = useThree();
     const isTouch = isTouchDevice();
     const groupRef = useRef();
@@ -1389,7 +1303,11 @@ const SkillsMilestone = ({ z, scrollProgressRef }) => {
     });
 
     return (
-        <group ref={groupRef} position={[0, 0, z]}>
+        <group
+            ref={groupRef}
+            position={[0, 0, z]}
+            onClick={(e) => { e.stopPropagation(); openOverlay(toOverlayContent(ABOUT_CONTENT.skills)); }}
+        >
             {/* Title */}
             <Text
                 position={[0, 6, 0.5]}
@@ -1411,7 +1329,7 @@ const SkillsMilestone = ({ z, scrollProgressRef }) => {
                 anchorY="middle"
                 font="/fonts/CabinSketch-Regular.ttf"
             >
-                Technologies I love working with
+                AIGC Visual · AI Apps · Web Dev
             </Text>
 
             {/* === FLOATING BALLOONS === */}

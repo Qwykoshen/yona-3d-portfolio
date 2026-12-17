@@ -1,0 +1,73 @@
+/* Each native sign is available to assistive technology. None occupies scene space. */
+.contact-sign-key {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+.contact-sign-key:focus-visible {
+    top: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: auto;
+    height: auto;
+    padding: .65em 1em;
+    clip-path: none;
+    pointer-events: auto;
+    background: #faf8ef;
+    color: #292721;
+    border: 1px solid;
+    font: 700 18px/1.2 'Cabin Sketch', sans-serif;
+}
+
+.contact-note[open] {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 16px;
+    border: 0;
+    background: transparent;
+    color: #2e2a24;
+    pointer-events: auto;
+    overscroll-behavior: contain;
+    font: 700 18px/1.35 'Cabin Sketch', sans-serif;
+}
+.contact-note::backdrop { background: rgb(23 25 28 / 27%); }
+.contact-note-paper {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    width: min(310px, 100%);
+    padding: 24px 26px 22px;
+    text-align: left;
+    filter: drop-shadow(1px 3px 3px #302c2755);
+}
+.contact-note-paper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(#fffdf6b8, #fffdf6ab), #fcfaf3 url('/textures/paper-texture.webp') center / 24rem;
+    clip-path: polygon(0 3%, 7% 2%, 13% 3%, 31% 1%, 48% 2%, 67% 0, 79% 2%, 98% 1%, 100% 15%, 99% 42%, 100% 62%, 99% 97%, 93% 96%, 88% 99%, 80% 97%, 74% 100%, 66% 97%, 58% 99%, 51% 97%, 44% 100%, 36% 98%, 29% 100%, 21% 97%, 14% 99%, 8% 97%, 1% 99%, 0 81%, 1% 56%, 0 31%);
+}
+.contact-note h2 { display: flex; align-items: center; gap: 8px; margin: 0 34px 14px 0; font: inherit; font-size: 23px; }
+.contact-note h2 svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.contact-note p { margin: 0; }
+.contact-note-detail, .contact-note input { user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.contact-note input { display: block; box-sizing: border-box; width: 100%; padding: 0; color: inherit; border: 0; background: transparent; font: inherit; }
+.contact-note button, .contact-note a { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+.contact-note-close { position: absolute; top: 9px; right: 9px; width: 44px; height: 44px; border: 0; background: transparent; font-size: 27px !important; }
+.contact-note-action { display: inline-flex; align-items: center; min-height: 44px; margin-top: 3px; padding: 0; border: 0; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.contact-note :focus-visible, .contact-sign-key:focus-visible { outline: 2px solid #275975; outline-offset: 2px; }
+.contact-note [role='status']:not(:empty) { margin-top: 3px; font-size: 16px; }

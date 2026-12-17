@@ -1,18 +1,20 @@
 import { useState, useEffect } from 'react';
-import { sanityClient, urlFor, getProxyUrl } from '../config/sanity';
+import { sanityClient, urlFor, getProxyUrl, SANITY_ENABLED } from '../config/sanity';
 import { useTexture } from '@react-three/drei';
 import { useLoader } from '@react-three/fiber';
 import { TextureLoader } from 'three';
 
-// Flaga bezpieczeństwa: Jeśli użytkownik nie wpisał jeszcze Project ID, 
-// hooki zwrócą null, co pozwoli na załadowanie danych hardcodowanych (fallback).
-export const isSanityConfigured = sanityClient.config().projectId !== 'YOUR_PROJECT_ID';
+// 方案 A：本地数据模式。
+// SANITY_ENABLED 为 false 时，isSanityConfigured 恒为 false，
+// loadSanityData() 会立即返回并把 cache.loaded 置 true，
+// 于是所有 hook 返回 null —— Gallery 用 FALLBACK_PROJECTS、
+// Studio 用 CONTENT_DATA、About 用 aboutContent，全部走本地数据。
+export const isSanityConfigured = SANITY_ENABLED && sanityClient.config().projectId !== 'YOUR_PROJECT_ID';
 
 // Globalny cache dla danych z Sanity
 const cache = {
     projects: null,
     content: null,
-    awards: null,
     loading: false,
     loaded: false,
     error: null,
@@ -54,7 +56,7 @@ export function loadSanityData() {
 
     fetchPromise = (async () => {
         try {
-            const [projectsData, contentData, awardsData] = await Promise.all([
+            const [projectsData, contentData] = await Promise.all([
                 // 1. Projects (Galeria)
                 sanityClient.fetch(`
                     *[_type == "galleryProject"] {
@@ -81,16 +83,6 @@ export function loadSanityData() {
                         likes,
                         duration,
                         readTime
-                    } | order(date desc)
-                `),
-                // 3. Awards (Certyfikaty w About)
-                sanityClient.fetch(`
-                    *[_type == "awardCertificate"] {
-                        title,
-                        category,
-                        certificateImage,
-                        date,
-                        url
                     } | order(date desc)
                 `)
             ]);
@@ -123,43 +115,6 @@ export function loadSanityData() {
                 });
             }
 
-            // Mapowanie nagród do struktury oczekiwanej przez overlay oraz optymalizacja certyfikatów z Sanity
-            if (awardsData && awardsData.length > 0) {
-                const mapItems = (items) => items.map(a => {
-                    const imageUrl = a.certificateImage ? getProxyUrl(urlFor(a.certificateImage).width(800).quality(80).auto('format')) : null;
-                    return {
-                        label: a.title,
-                        date: new Date(a.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-                        image: imageUrl,
-                        url: a.url || null
-                    };
-                });
-
-                cache.awards = {
-                    sotd: {
-                        id: 'award-sotd',
-                        layout: 'certificate_grid',
-                        title: 'Site of the Day Awards',
-                        items: mapItems(awardsData.filter(a => a.category === 'sotd')),
-                        platformConfig: { label: 'ACHIEVEMENT', color: '#1a1a1a', icon: '🏆' }
-                    },
-                    sotm: {
-                        id: 'award-sotm',
-                        layout: 'certificate_grid',
-                        title: 'Site of the Month Awards',
-                        items: mapItems(awardsData.filter(a => a.category === 'sotm')),
-                        platformConfig: { label: 'AWARD', color: '#1a1a1a', icon: '📅' }
-                    },
-                    other: {
-                        id: 'award-other',
-                        layout: 'certificate_grid',
-                        title: 'Other Awards',
-                        items: mapItems(awardsData.filter(a => a.category === 'other')),
-                        platformConfig: { label: 'PRESTIGE', color: '#1a1a1a', icon: '👑' }
-                    }
-                };
-            }
-
             // PRELOADING ZDJĘĆ/TEKSTUR Z SANITY
             
             // 1. Projekty galerii
@@ -189,17 +144,6 @@ export function loadSanityData() {
                         useLoader.preload(TextureLoader, c.paintedFrontTexture);
                         preloadBrowserImage(c.paintedFrontTexture);
                     }
-                });
-            }
-
-            // 3. Nagrody (certyfikaty w oknach 2D) - preload w przeglądarce
-            if (cache.awards) {
-                ['sotd', 'sotm', 'other'].forEach(category => {
-                    cache.awards[category].items.forEach(item => {
-                        if (item.image) {
-                            preloadBrowserImage(item.image);
-                        }
-                    });
                 });
             }
 
@@ -265,27 +209,6 @@ export function useStudioContent() {
     }, []);
 
     return content;
-}
-
-export function useAwards() {
-    const [awardsData, setAwardsData] = useState(cache.awards);
-
-    useEffect(() => {
-        loadSanityData();
-
-        if (cache.loaded) {
-            setAwardsData(cache.awards);
-            return;
-        }
-
-        const handleUpdate = () => {
-            setAwardsData(cache.awards);
-        };
-
-        return subscribe(handleUpdate);
-    }, []);
-
-    return awardsData;
 }
 
 // Automatyczne odpalenie pobierania przy załadowaniu modułu JS
